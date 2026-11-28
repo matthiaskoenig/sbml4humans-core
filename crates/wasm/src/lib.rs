@@ -102,6 +102,30 @@ pub extern "C" fn report_source_build(options_length: usize) -> i32 {
     })
 }
 
+/// Expand the current page of equations from a report's plan.
+#[unsafe(no_mangle)]
+pub extern "C" fn report_expand_equations(options_length: usize) -> i32 {
+    BUFFERS.with(|state| {
+        let mut state = state.borrow_mut();
+        if options_length > 65536 || options_length > state.input.len() {
+            return fail(
+                &mut state,
+                ReportError::refused("Invalid equation options length."),
+            );
+        }
+        let (options, plan) = state.input.split_at(options_length);
+        let result = sbml4humans_core::expand_equations_json(plan, options);
+        state.input.clear();
+        match result {
+            Ok(output) => {
+                state.output = output;
+                0
+            }
+            Err(error) => fail(&mut state, error),
+        }
+    })
+}
+
 /// Start address of the current output, valid until the next mutating call.
 #[unsafe(no_mangle)]
 pub extern "C" fn report_output_ptr() -> *const u8 {

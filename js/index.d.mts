@@ -10,6 +10,7 @@ export interface ReportOptions {
 export interface Reader {
   report(input: Input, options?: ReportOptions): Promise<Report>;
   source(input: Input, options?: SourceOptions): Promise<ReportResponse>;
+  expandEquations(plan: string, options: EquationExpansionOptions): Promise<ExpandedEquation[]>;
   /** Terminate the worker and reject outstanding requests with AbortError. */
   dispose(): void;
 }
@@ -25,10 +26,26 @@ export interface SourceOptions extends ReportOptions {
   uid?: string;
   location?: string;
   maxExpandedElements?: number;
+  includeExpansionPlan?: boolean;
   limits?: {
     maxContentSize?: number;
     maxArchiveEntries?: number;
     maxCompressionRatio?: number;
     compressionRatioMinSize?: number;
   };
+}
+
+export interface EquationExpansionOptions {
+  signal?: AbortSignal;
+  section: "odes" | "reactions";
+  start: number;
+  count: number;
+  inlineRates: boolean;
+  inlineAssignments: boolean;
+}
+
+export interface ExpandedEquation {
+  position: number;
+  /** A null value leaves the compact row visible if expansion exceeded a limit. */
+  lines: string[] | null;
 }

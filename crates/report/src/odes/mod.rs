@@ -61,12 +61,13 @@ fn links(report: &ReportModel) -> Links {
     links
 }
 pub(crate) fn apply(document: &Document, report: &mut Report) {
-    apply_in(document, report, None);
+    apply_in(document, report, None, false);
 }
 pub(crate) fn apply_in<'a>(
     document: &'a Document,
     report: &mut Report,
     context: Option<(&crate::source::Context<'a>, usize)>,
+    include_expansion_plan: bool,
 ) {
     let Some(original) = document.model.as_ref() else {
         return;
@@ -90,7 +91,11 @@ pub(crate) fn apply_in<'a>(
                 &flattened
             };
         let model = sbmlsim_ode::normalize(document, model);
-        sbmlsim_ode::typeset(&model, &links)
+        if include_expansion_plan {
+            sbmlsim_ode::typeset_with_expansion(&model, &links)
+        } else {
+            sbmlsim_ode::typeset(&model, &links)
+        }
     })();
     match result {
         Ok(system) => report.ode_system = Some(system),

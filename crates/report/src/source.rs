@@ -307,6 +307,19 @@ pub fn build_many(
     locations: &[&str],
     budget: usize,
 ) -> Result<Vec<Report>, BuildError> {
+    build_many_with_expansion(sources, locations, budget, false)
+}
+
+/// Build related reports, optionally carrying plans for linked equation expansion.
+///
+/// # Errors
+/// Returns the same report construction errors as the single-document builder.
+pub fn build_many_with_expansion(
+    sources: &[SourceDocument<'_>],
+    locations: &[&str],
+    budget: usize,
+    include_expansion_plan: bool,
+) -> Result<Vec<Report>, BuildError> {
     let mut reports = sources
         .iter()
         .map(|s| crate::build::unlinked(s.document))
@@ -337,7 +350,12 @@ pub fn build_many(
                 grouped(budget as u128)
             ));
         } else {
-            crate::odes::apply_in(sources[entry].document, report, Some((&context, entry)));
+            crate::odes::apply_in(
+                sources[entry].document,
+                report,
+                Some((&context, entry)),
+                include_expansion_plan,
+            );
         }
     }
     Ok(reports)

@@ -189,6 +189,7 @@ fn example_json<'py>(
 #[pymodule]
 fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("HOST_CONTRACT", "host/1")?;
+    module.add("EQUATION_EXPANSION_CONTRACT", "equation-expansion/1")?;
     module.add(
         "SOURCE_REVISION",
         option_env!("SBML4HUMANS_CORE_REVISION").unwrap_or("unversioned"),
