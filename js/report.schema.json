@@ -5032,6 +5032,18 @@
             "$ref": "#/$defs/OdeUnsupported"
           },
           "type": "array"
+        },
+        "expansionPlan": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A bounded expansion plan for the linked equations, null if it exceeds the size limit."
         }
       },
       "title": "OdeSystem",

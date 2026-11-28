@@ -101,3 +101,26 @@ test("text encoding stays in the worker rather than blocking its caller", async 
     assert.deepEqual(result.reports["./model.xml"].report, oracle);
   } finally { globalThis.TextEncoder = Encoder; reader.dispose(); }
 });
+
+test("a worker expands a page of equations from an opted-in report", async () => {
+  const xml = await readFile(new URL("../../testdata/reaction.xml", import.meta.url));
+  const reader = await createReader({ source: module });
+  try {
+    const system = (await reader.source(xml, {
+      includeExpansionPlan: true,
+    })).reports["./model.xml"].report.odeSystem;
+    const compact = (await reader.source(xml)).reports["./model.xml"].report.odeSystem;
+    assert.equal(compact.expansionPlan, undefined);
+    assert.deepEqual(system.odes, compact.odes);
+    assert.equal(typeof system.expansionPlan, "string");
+    const rows = await reader.expandEquations(system.expansionPlan, {
+      section: "odes", start: 0, count: 1, inlineRates: true, inlineAssignments: false,
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].position, 0);
+    assert.match(rows[0].lines.join(" "), /Species:x/);
+    assert.doesNotMatch(rows[0].lines.join(" "), /Reaction:v1/);
+  } finally {
+    reader.dispose();
+  }
+});

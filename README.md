@@ -73,6 +73,8 @@ npm test
 
 The build writes `js/runtime/sbml4humans-core.wasm` and verifies that it has no host imports. The module needs neither Emscripten nor a JavaScript SBML parser. Type declarations and the application's generated report schema ship alongside the loader.
 
+Readers advertise `EQUATION_EXPANSION_CONTRACT = "equation-expansion/1"`. Browser reports request an optional bounded `odeSystem.expansionPlan`; native hosts opt in with `report_path(..., include_expansion_plan=True)`. The worker's `expandEquations(plan, options)` expands reaction rates into ODEs and assignment rules into rates in bounded batches, retaining source symbol links. Plans that exceed the encoding budget are omitted, and individual expansions that exceed expression limits return a limit status with the original compact formula preserved by the host.
+
 ```javascript
 import { createReader } from "./js/index.mjs";
 

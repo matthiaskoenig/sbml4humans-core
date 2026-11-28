@@ -1477,6 +1477,10 @@ export interface OdeSystem {
   initial?: OdeEquation[];
   events?: OdeEvent[];
   unsupported?: OdeUnsupported[];
+  /**
+   * A bounded expansion plan for the linked equations, null if it exceeds the size limit.
+   */
+  expansionPlan?: string | null;
 }
 /**
  * An equation of the ODE system of a model, typeset as LaTeX.

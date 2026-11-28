@@ -484,8 +484,8 @@ dependencies = [
 
 [[package]]
 name = "sbmlsim-document"
-version = "0.39.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=0ab8b628becc739b1a4117dd689ce6660be33732#0ab8b628becc739b1a4117dd689ce6660be33732"
+version = "0.45.2"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -493,8 +493,8 @@ dependencies = [
 
 [[package]]
 name = "sbmlsim-ode"
-version = "0.39.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=0ab8b628becc739b1a4117dd689ce6660be33732#0ab8b628becc739b1a4117dd689ce6660be33732"
+version = "0.45.2"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
 dependencies = [
  "indexmap",
  "minijinja",
@@ -509,8 +509,8 @@ dependencies = [
 
 [[package]]
 name = "sbmlsim-reader"
-version = "0.39.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=0ab8b628becc739b1a4117dd689ce6660be33732#0ab8b628becc739b1a4117dd689ce6660be33732"
+version = "0.45.2"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
 dependencies = [
  "roxmltree",
  "sbmlsim-document",

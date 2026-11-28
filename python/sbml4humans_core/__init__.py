@@ -5,6 +5,7 @@ import uuid
 
 from . import _core
 from ._core import (
+    EQUATION_EXPANSION_CONTRACT,
     HOST_CONTRACT,
     SOURCE_REVISION,
     ODE_SOURCE_CONTRACT,
@@ -19,6 +20,7 @@ from ._core import (
 )
 
 __all__ = [
+    "EQUATION_EXPANSION_CONTRACT",
     "HOST_CONTRACT",
     "SOURCE_REVISION",
     "report_path",
@@ -141,6 +143,7 @@ def report_path(
     trusted: bool = False,
     uid: str | None = None,
     max_expanded_elements: int = 10000,
+    include_expansion_plan: bool = False,
     limits: dict[str, int] | None = None,
     gzip: bool = False,
     source_entry: str | None = None,
@@ -149,6 +152,7 @@ def report_path(
     options = {
         "uid": uuid.uuid4().hex if uid is None else uid,
         "maxExpandedElements": max_expanded_elements,
+        "includeExpansionPlan": include_expansion_plan,
     }
     if limits is not None:
         options["limits"] = limits

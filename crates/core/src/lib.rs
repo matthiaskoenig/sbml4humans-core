@@ -78,6 +78,22 @@ pub fn report_json(source: &[u8]) -> Result<Vec<u8>, ReportError> {
     })
 }
 
+/// Render a display page from the expansion plan of an existing report.
+pub fn expand_equations_json(plan: &[u8], options: &[u8]) -> Result<Vec<u8>, ReportError> {
+    let malformed = |message: String| ReportError {
+        kind: "malformed",
+        message,
+    };
+    let plan = std::str::from_utf8(plan).map_err(|error| malformed(error.to_string()))?;
+    let request = serde_json::from_slice::<sbml4humans_report::ExpansionRequest>(options)
+        .map_err(|error| malformed(error.to_string()))?;
+    let rows = sbml4humans_report::expand_equations(plan, request).map_err(malformed)?;
+    serde_json::to_vec(&rows).map_err(|error| ReportError {
+        kind: "internal",
+        message: error.to_string(),
+    })
+}
+
 /// The shared wire contract, independent of host and reader implementation.
 pub fn contract() -> &'static str {
     sbml4humans_abi::REPORT_CONTRACT

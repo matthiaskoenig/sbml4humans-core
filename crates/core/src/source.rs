@@ -45,6 +45,8 @@ pub struct SourceOptions {
     pub location: String,
     /// The maximum elements instantiated by comp before equation analysis is skipped.
     pub max_expanded_elements: usize,
+    /// Include bounded expression trees for rendering expanded equation pages.
+    pub include_expansion_plan: bool,
     /// Input/decompression limits, independent for each request.
     pub limits: SourceLimits,
 }
@@ -54,6 +56,7 @@ impl Default for SourceOptions {
             uid: String::new(),
             location: "./model.xml".into(),
             max_expanded_elements: 10000,
+            include_expansion_plan: false,
             limits: SourceLimits::default(),
         }
     }
@@ -425,10 +428,11 @@ impl PreparedSource {
     /// # Errors
     /// Returns an error if a report cannot be built.
     pub fn report(&self, options: &SourceOptions) -> Result<SourceResponse, ReportError> {
-        let built = sbml4humans_report::build_many(
+        let built = sbml4humans_report::build_many_with_expansion(
             &self.documents(),
             &self.locations(),
             options.max_expanded_elements,
+            options.include_expansion_plan,
         )
         .map_err(report_error)?;
         let reports = self

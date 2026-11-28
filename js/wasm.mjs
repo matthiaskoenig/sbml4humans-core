@@ -32,14 +32,14 @@ export async function instantiateReader(source) {
   function output() {
     return JSON.parse(decoder.decode(new Uint8Array(api.memory.buffer, api.report_output_ptr() >>> 0, api.report_output_len() >>> 0)));
   }
-  function run(source, options) {
+  function run(source, options, build) {
     const bytes = typeof source === "string" ? encoder.encode(source) : source instanceof ArrayBuffer ? new Uint8Array(source) : new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
     const settings = options === undefined ? new Uint8Array() : encoder.encode(JSON.stringify(options));
     const pointer = api.report_alloc(bytes.byteLength + settings.byteLength) >>> 0;
     if (!pointer && bytes.byteLength + settings.byteLength) throw Object.assign(new Error(output().message), output());
     new Uint8Array(api.memory.buffer, pointer, settings.byteLength).set(settings);
     new Uint8Array(api.memory.buffer, pointer + settings.byteLength, bytes.byteLength).set(bytes);
-    const status = options === undefined ? api.report_build() : api.report_source_build(settings.byteLength);
+    const status = options === undefined ? api.report_build() : build(settings.byteLength);
     const result = output();
     if (status !== 0) throw Object.assign(new Error(result.message), result);
     return result;
@@ -49,10 +49,14 @@ export async function instantiateReader(source) {
     source(source, options = {}) {
       const start = performance.now();
       const uid = options.uid ?? globalThis.crypto?.randomUUID?.().replaceAll("-", "") ?? "";
-      const result = run(source, { ...options, uid });
+      const result = run(source, { ...options, uid }, api.report_source_build);
       const elapsed = `${((performance.now() - start) / 1000).toFixed(3)} [s]`;
       for (const entry of Object.values(result.reports)) entry.debug.jsonReportTime = elapsed;
       return result;
+    },
+    expandEquations(plan, options) {
+      if (typeof api.report_expand_equations !== "function") throw new Error("This parser cannot expand equations.");
+      return run(plan, options, api.report_expand_equations);
     },
     release() { api.report_release(); },
   };

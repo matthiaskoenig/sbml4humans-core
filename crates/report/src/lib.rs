@@ -18,9 +18,10 @@ pub mod units;
 pub use build::{BuildError, build};
 pub use double::Double;
 pub use math::{MathError, formula, latex, math};
+pub use sbmlsim_ode::{ExpansionRequest, expand_equations};
 pub use types::*;
 
 pub use source::{
-    SourceDocument, SourceIndex, SourcePositions, build_many, export_model, normalize_location,
-    resolve_source, source_indices,
+    SourceDocument, SourceIndex, SourcePositions, build_many, build_many_with_expansion,
+    export_model, normalize_location, resolve_source, source_indices,
 };
