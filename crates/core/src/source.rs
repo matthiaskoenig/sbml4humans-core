@@ -76,6 +76,9 @@ pub struct SourceResponse {
     pub manifest: SourceManifest,
     /// Complete reports in manifest order.
     pub reports: IndexMap<String, ReportEntry>,
+    /// Model conversions by source location. Absent for sources already written in SBML.
+    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    pub conversions: IndexMap<String, crate::ModelConversion>,
 }
 fn archive_error(error: pymetadata_core::error::OmexError) -> ReportError {
     use pymetadata_core::error::OmexError::*;
@@ -91,6 +94,11 @@ fn archive_error(error: pymetadata_core::error::OmexError) -> ReportError {
 pub(crate) fn sbml(format: &str) -> bool {
     format.contains("identifiers.org/combine.specifications/sbml")
         || format.contains("identifiers.org/combine.specifications:sbml")
+}
+fn readable_model(format: &str) -> bool {
+    sbml(format)
+        || format.contains("identifiers.org/combine.specifications/cellml")
+        || format.contains("identifiers.org/combine.specifications:cellml")
 }
 fn derived(location: &str) -> bool {
     matches!(location, "." | "./manifest.xml")
@@ -171,7 +179,15 @@ pub(crate) fn archive_members(
         } else {
             Vec::new()
         };
-        let format = guess_format(&suffix, &head);
+        let format = if suffix == "xml"
+            && head
+                .windows(b"http://www.cellml.org/cellml/".len())
+                .any(|w| w == b"http://www.cellml.org/cellml/")
+        {
+            lookup_format("cellml")
+        } else {
+            guess_format(&suffix, &head)
+        };
         entries.push(
             Entry::new(location, format, format == lookup_format("sedml"))
                 .map_err(archive_error)?,
@@ -194,7 +210,7 @@ pub fn prepare(source: &[u8], options: &SourceOptions) -> Result<PreparedSource,
     let entries =
         if let Some((reader, entries, members)) = archive_members(source, &options.limits)? {
             archive = true;
-            for entry in entries.iter().filter(|entry| sbml(&entry.format)) {
+            for entry in entries.iter().filter(|entry| readable_model(&entry.format)) {
                 let index = members[&entry.location];
                 inputs.push((
                     entry.location.clone(),
@@ -223,7 +239,7 @@ pub fn prepare(source: &[u8], options: &SourceOptions) -> Result<PreparedSource,
 }
 
 fn prepare_inputs(
-    entries: Vec<Entry>,
+    mut entries: Vec<Entry>,
     inputs: Vec<(String, Vec<u8>)>,
     limits: &SourceLimits,
 ) -> Result<PreparedSource, ReportError> {
@@ -241,7 +257,24 @@ fn prepare_inputs(
                 "The decompressed models exceed the total source size limit.",
             ));
         }
-        let document = sbml4humans_reader::read(&decoded).map_err(|e| ReportError {
+        let (adapted, conversion) = crate::cellml_source::adapt(&decoded)?;
+        if adapted.len() > limits.max_content_size {
+            return Err(ReportError::refused(
+                "The converted model exceeds the source size limit.",
+            ));
+        }
+        if conversion.is_some() {
+            decoded_total = decoded_total.saturating_add(adapted.len());
+            if decoded_total > limits.max_content_size {
+                return Err(ReportError::refused(
+                    "The converted models exceed the total source size limit.",
+                ));
+            }
+            if let Some(entry) = entries.iter_mut().find(|entry| entry.location == location) {
+                entry.format = lookup_format("cellml").to_owned();
+            }
+        }
+        let document = sbml4humans_reader::read(&adapted).map_err(|e| ReportError {
             kind: "malformed",
             message: e.to_string(),
         })?;
@@ -252,15 +285,21 @@ fn prepare_inputs(
             });
         }
         // Standalone and uncompressed archive entries keep their admitted allocation.
-        let xml = match decoded {
-            std::borrow::Cow::Borrowed(_) => bytes,
-            std::borrow::Cow::Owned(decoded) => decoded,
+        let converted = conversion.is_some().then(|| adapted.into_owned());
+        let xml = if let Some(converted) = converted {
+            converted
+        } else {
+            match decoded {
+                std::borrow::Cow::Borrowed(_) => bytes,
+                std::borrow::Cow::Owned(decoded) => decoded,
+            }
         };
         prepared.push(PreparedEntry {
             location,
             document,
             xml,
             checksum,
+            conversion,
         });
     }
     Ok(PreparedSource {
@@ -277,10 +316,12 @@ pub struct PreparedEntry {
     pub location: String,
     /// The shared pure Rust reader's document.
     pub document: sbml4humans_model::Document,
-    /// Decompressed original bytes, preserving source encoding and diagnostics.
+    /// Admitted SBML bytes, derived by sbml2cellml when the original source is CellML.
     pub xml: Vec<u8>,
     /// MD5 of the original entry before gzip decoding.
     pub checksum: String,
+    /// Conversion provenance; validation and exports use the derived SBML bytes.
+    pub conversion: Option<crate::ModelConversion>,
 }
 /// A source admitted once through the shared archive and SBML readers.
 pub struct PreparedSource {
@@ -497,6 +538,16 @@ impl PreparedSource {
                 entries: self.manifest.clone(),
             },
             reports,
+            conversions: self
+                .entries
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .conversion
+                        .clone()
+                        .map(|info| (entry.location.clone(), info))
+                })
+                .collect(),
         })
     }
 }

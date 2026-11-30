@@ -4483,6 +4483,34 @@
       "title": "Model",
       "type": "object"
     },
+    "ModelConversion": {
+      "description": "Original source identity and diagnostics of a model converted to SBML.",
+      "properties": {
+        "sourceFormat": {
+          "const": "CellML",
+          "type": "string"
+        },
+        "sourceVersion": {
+          "type": "string"
+        },
+        "converter": {
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sourceFormat",
+        "sourceVersion",
+        "converter"
+      ],
+      "title": "ModelConversion",
+      "type": "object"
+    },
     "ModelFbc": {
       "description": "The fbc extension of a model.\n\n`strict` exists from Version 2 on and `active_objective` is the attribute\nof the `listOfObjectives`, which the report carries as an object of its own\nonly where the list states something an `SBase` does (fbc §3.3, §3.3.1).",
       "properties": {
@@ -9465,6 +9493,12 @@
     "reports": {
       "additionalProperties": {
         "$ref": "#/$defs/ReportEntry"
+      },
+      "type": "object"
+    },
+    "conversions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ModelConversion"
       },
       "type": "object"
     }

@@ -73,6 +73,9 @@ export interface ReportResponse {
   reports: {
     [k: string]: ReportEntry;
   };
+  conversions?: {
+    [k: string]: ModelConversion;
+  };
 }
 /**
  * The manifest of a COMBINE archive.
@@ -1533,4 +1536,13 @@ export interface OdeUnsupported {
  */
 export interface Debug {
   jsonReportTime: string;
+}
+/**
+ * Original source identity and diagnostics of a model converted to SBML.
+ */
+export interface ModelConversion {
+  sourceFormat: "CellML";
+  sourceVersion: string;
+  converter: string;
+  warnings?: string[];
 }
