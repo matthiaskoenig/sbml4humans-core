@@ -1,6 +1,6 @@
 # sbml4humans-core
 
-A pure Rust SBML report builder for [SBML4Humans](https://sbml4humans.de), with a native Python extension and import-free WebAssembly. The CLI, Python extension and browser worker use the same byte-to-report pipeline. Portable report builds do not link libSBML. An optional native validation feature links libSBML behind the Rust validation interface; browser WASM remains independent of it. The lossless document model, pure Rust reader and equation generator are shared crates of sbmlsim-core. [Native benchmarks](benchmarks/README.md) measure 6.2x faster complete report construction for E. coli core and 11.7x for Recon3D.
+A pure Rust SBML report builder for [SBML4Humans](https://sbml4humans.de), with a native Python extension and import-free WebAssembly. The CLI, Python extension and browser worker use the same byte-to-report pipeline. Portable report builds do not link libSBML. Optional native validation links libSBML behind the Rust validation interface. A separate Emscripten worker can use that same validation session in the browser; the pure report module remains independent of libSBML. The lossless document model, pure Rust reader and equation generator are shared crates of sbmlsim-core. [Native benchmarks](benchmarks/README.md) measure 6.2x faster complete report construction for E. coli core and 11.7x for Recon3D.
 
 The report includes core objects, controlled RDF annotations and model history, unit rendering and inference, comp/fbc/qual/distrib objects, the complete reference graph, mathematical expressions and linked differential equations. The reader supports SBML Levels 1 through 3, Content MathML and Level 1 formulas, common XML encodings, namespace aliases, and plain or gzipped SBML. Each report preserves the application's `report/1` JSON contract.
 
@@ -88,6 +88,11 @@ try {
 ```
 
 `createReader` initializes a dedicated module worker, in browsers and Node. Inputs are copied by default. Pass `{ transfer: true }` to transfer ownership of a complete `ArrayBuffer`. Pass `{ signal }` to cancel: an active request terminates its worker, and queued requests continue in a fresh instance. `dispose()` terminates the worker and rejects outstanding requests. Errors carry `kind` (`malformed`, `refused` or `internal`). `./js/wasm.mjs` exposes a synchronous instance API for hosts that already own a worker.
+
+`reader.export(input, { format, entry, model, signal })` generates Python, Diffrax, Julia, R, Markdown, LaTeX, Typst or scoped Math from the original admitted source. `entry` is a canonical source location and `model` is its canonical authored model key. Results contain `filename` and `content`. The `browser-source` format supplies original converted SBML documents for complete-model Antimony export, with every external comp reference rebound to a closed numbered MEMFS path. Missing, remote or escaping references are refused before the converter runs.
+
+`crates/browser-validation` hosts the existing `ValidationSession` under `wasm32-unknown-emscripten`. Its bounded input ABI prepares the same source positions and comp work estimates as native validation, checks one entry at a time, and reads glossary rules from the same pinned libSBML tables. The application owns worker deadlines and termination, preserves completed entry results and loads this module separately from the pure report WASM. libSBML and its shim must use WebAssembly exception handling consistently. Compression is handled before admission, so the browser libSBML build does not link zlib or bzip2.
+
 
 To run the browser example, serve the repository root after building WASM:
 

@@ -413,6 +413,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sbml4humans-browser-validation"
+version = "0.1.0"
+dependencies = [
+ "sbml4humans-core",
+ "sbml4humans-libsbml",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sbml4humans-cli"
 version = "0.1.0"
 dependencies = [

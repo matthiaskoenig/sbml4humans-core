@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/wasm", "crates/python", "crates/reader", "crates/abi", "crates/cli", "crates/libsbml", "crates/model", "crates/oracles", "crates/report"]
+members = ["crates/core", "crates/wasm", "crates/browser-validation", "crates/python", "crates/reader", "crates/abi", "crates/cli", "crates/libsbml", "crates/model", "crates/oracles", "crates/report"]
 default-members = ["crates/core", "crates/reader", "crates/abi", "crates/cli", "crates/model", "crates/report"]
 
 [workspace.package]

@@ -54,6 +54,10 @@ export async function instantiateReader(source) {
       for (const entry of Object.values(result.reports)) entry.debug.jsonReportTime = elapsed;
       return result;
     },
+    export(source, options) {
+      if (typeof api.report_export_build !== "function") throw new Error("This parser cannot export models.");
+      return run(source, options, api.report_export_build);
+    },
     scopedMath(source, options) {
       if (typeof api.report_model_math_build !== "function") throw new Error("This parser cannot select model equations.");
       return run(source, options, api.report_model_math_build);

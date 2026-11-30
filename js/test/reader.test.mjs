@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { before } from "node:test";
 import { legacyReport } from "./legacy.mjs";
 const assertReport = (actual, expected, message) => assert.deepEqual(legacyReport(actual, expected), expected, message);
 import { readFile } from "node:fs/promises";
@@ -9,7 +9,8 @@ import { compileReader, instantiateReader } from "../wasm.mjs";
 
 const source = await readFile(new URL("../../testdata/level2_graph_units.xml", import.meta.url));
 const oracle = JSON.parse(await readFile(new URL("../../testdata/oracles/level2_graph_units.json", import.meta.url), "utf8"));
-const module = await compileReader();
+let module;
+before(async () => { module = await compileReader(); });
 
 test("the real WASM artifact has no host imports", () => {
   assertReport(WebAssembly.Module.imports(module), []);
@@ -142,4 +143,22 @@ test("scoped equations use the canonical definition through both WASM APIs", asy
     await assert.rejects(worker.scopedMath(xml, {...options, model: "not-a-model"}));
     assertReport(await worker.scopedMath(xml, options), expected);
   } finally { direct.release(); worker.dispose(); }
+});
+
+test("worker model exports retain canonical selection and reject invalid requests", async () => {
+  const reader = await createReader({source:module});
+  try {
+    const result=await reader.export(source,{format:"python"});
+    assert.ok(result.filename.endsWith(".py"));
+    assert.match(result.content,/sbmlsim/);
+    const report=await reader.source(source,{includeExpansionPlan:true});
+    const entry=Object.keys(report.reports)[0];
+    const model=report.reports[entry].report.models[0].pk;
+    const math=await reader.export(source,{format:"math",entry,model});
+    assert.equal(JSON.parse(math.content).modelPk,model);
+    await assert.rejects(reader.export(source,{format:"python",entry:"./absent.xml"}),/no SBML entry/);
+    const admitted=JSON.parse((await reader.export(source,{format:"browser-source"})).content);
+    assert.equal(admitted.location,"/sources/0.xml");
+    assert.ok(admitted.documents[0].xml.includes("l2_units"));
+  } finally {reader.dispose();}
 });
