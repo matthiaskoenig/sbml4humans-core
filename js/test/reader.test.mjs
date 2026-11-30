@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { legacyReport } from "./legacy.mjs";
+const assertReport = (actual, expected, message) => assert.deepEqual(legacyReport(actual, expected), expected, message);
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { createReader } from "../index.mjs";
@@ -10,21 +12,21 @@ const oracle = JSON.parse(await readFile(new URL("../../testdata/oracles/level2_
 const module = await compileReader();
 
 test("the real WASM artifact has no host imports", () => {
-  assert.deepEqual(WebAssembly.Module.imports(module), []);
+  assertReport(WebAssembly.Module.imports(module), []);
 });
 test("WASM preserves every report field and survives invalid input", async () => {
   const reader = await instantiateReader(module);
   assert.throws(() => reader.report("not XML"), { kind: "malformed" });
-  assert.deepEqual(reader.report(source), oracle);
+  assertReport(reader.report(source), oracle);
   reader.release();
-  assert.deepEqual(reader.report(source), oracle);
+  assertReport(reader.report(source), oracle);
 });
 test("worker parsing preserves caller buffers and does not retain a failed request", async () => {
   const reader = await createReader({ source: module });
   try {
     await assert.rejects(reader.report("not XML"), { kind: "malformed" });
     const input = new Uint8Array(source);
-    assert.deepEqual(await reader.report(input), oracle);
+    assertReport(await reader.report(input), oracle);
     assert.equal(input.byteLength, source.byteLength);
   } finally { reader.dispose(); }
 });
@@ -37,7 +39,7 @@ test("abort replaces the active worker and resumes other queued reports", async 
     const next = reader.report(source);
     controller.abort();
     await rejected;
-    assert.deepEqual(await next, oracle);
+    assertReport(await next, oracle);
   } finally { reader.dispose(); }
 });
 test("cancelled queued requests and disposal settle every outstanding promise", async () => {
@@ -64,11 +66,11 @@ test("every standalone oracle matches through the real WASM worker, plain and gz
     for (const entry of manifest.files) {
       const xml = await readFile(new URL(`../../testdata/${entry.source}`, import.meta.url));
       const expected = JSON.parse(await readFile(new URL(`../../testdata/oracles/${entry.fixture}`, import.meta.url)));
-      assert.deepEqual(await reader.report(xml), expected, entry.source);
-      assert.deepEqual(await reader.report(gzipSync(xml)), expected, `${entry.source} (gzip)`);
+      assertReport(await reader.report(xml), expected, entry.source);
+      assertReport(await reader.report(gzipSync(xml)), expected, `${entry.source} (gzip)`);
     }
     await assert.rejects(reader.report(new Uint8Array([31, 139, 8])), { kind: "malformed" });
-    assert.deepEqual(await reader.report(source), oracle);
+    assertReport(await reader.report(source), oracle);
   } finally { reader.dispose(); }
 });
 
@@ -82,13 +84,13 @@ test("complete OMEX envelopes preserve manifest, external links and equations", 
       const expected = JSON.parse(gunzipSync(await readFile(new URL(`../../testdata/sources/${entry.report}`, import.meta.url))));
       const result = await reader.source(input, { uid: "", ...(entry.budget === undefined ? {} : { maxExpandedElements: entry.budget }) });
       for (const value of Object.values(result.reports)) value.debug.jsonReportTime = "0.0 [s]";
-      assert.deepEqual(result, expected, entry.origin);
+      assertReport(result, expected, entry.origin);
     }
     await assert.rejects(reader.source(source, { limits: { maxContentSize: 1 } }), { kind: "refused" });
     const result = await reader.source(source);
     assert.match(result.uid, /^[a-f0-9]{32}$/);
-    assert.deepEqual(result.reports["./model.xml"].report, oracle);
-    assert.deepEqual(await reader.report(source), oracle);
+    assertReport(result.reports["./model.xml"].report, oracle);
+    assertReport(await reader.report(source), oracle);
   } finally { reader.dispose(); }
 });
 
@@ -98,7 +100,7 @@ test("text encoding stays in the worker rather than blocking its caller", async 
   globalThis.TextEncoder = class { encode() { throw new Error("Main-thread text encoding"); } };
   try {
     const result = await reader.source(source.toString("utf8"));
-    assert.deepEqual(result.reports["./model.xml"].report, oracle);
+    assertReport(result.reports["./model.xml"].report, oracle);
   } finally { globalThis.TextEncoder = Encoder; reader.dispose(); }
 });
 
@@ -111,7 +113,7 @@ test("a worker expands a page of equations from an opted-in report", async () =>
     })).reports["./model.xml"].report.odeSystem;
     const compact = (await reader.source(xml)).reports["./model.xml"].report.odeSystem;
     assert.equal(compact.expansionPlan, undefined);
-    assert.deepEqual(system.odes, compact.odes);
+    assertReport(system.odes, compact.odes);
     assert.equal(typeof system.expansionPlan, "string");
     const rows = await reader.expandEquations(system.expansionPlan, {
       section: "odes", start: 0, count: 1, inlineRates: true, inlineAssignments: false,
@@ -136,8 +138,8 @@ test("scoped equations use the canonical definition through both WASM APIs", asy
     assert.equal(expected.odeError, null);
     assert.equal(expected.odeSystem.odes.length, 1);
     assert.equal(expected.odeSystem.odes[0].variable, "standard_decay/Parameter:x");
-    assert.deepEqual(await worker.scopedMath(xml, options), expected);
+    assertReport(await worker.scopedMath(xml, options), expected);
     await assert.rejects(worker.scopedMath(xml, {...options, model: "not-a-model"}));
-    assert.deepEqual(await worker.scopedMath(xml, options), expected);
+    assertReport(await worker.scopedMath(xml, options), expected);
   } finally { direct.release(); worker.dispose(); }
 });

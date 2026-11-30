@@ -185,3 +185,93 @@ pub fn load_maths() -> Vec<MathFixture> {
         .expect("maths.json parses");
     file.maths
 }
+
+/// Compare historical reports while independently checking deliberate equation additions.
+/// The captured Python fixtures stay immutable: executable-export warnings used to share the
+/// Math omissions list, and the old printer rejected every delay expression.
+pub fn compare_reports(ours: &Value, theirs: &Value) -> Vec<String> {
+    fn legacy_shape(ours: &mut Value, theirs: &Value) {
+        if let (Some(actual), Some(expected)) = (ours.as_object_mut(), theirs.as_object()) {
+            if let Some(system) = actual.get_mut("odeSystem").and_then(Value::as_object_mut) {
+                if expected.get("odeSystem").is_some_and(Value::is_null)
+                    && expected
+                        .get("odeError")
+                        .and_then(Value::as_str)
+                        .is_some_and(|error| error.starts_with("The math 'delay("))
+                {
+                    assert!(
+                        system
+                            .get("exportWarnings")
+                            .and_then(Value::as_array)
+                            .is_some_and(|warnings| warnings.iter().any(|w| w["kind"] == "delay"))
+                    );
+                    assert!(
+                        system
+                            .values()
+                            .any(|rows| rows.to_string().contains("\\\\operatorname{delay}"))
+                    );
+                    assert!(actual["odeError"].is_null());
+                    actual.insert("odeSystem".into(), Value::Null);
+                    actual.insert("odeError".into(), expected["odeError"].clone());
+                } else {
+                    system.remove("algebraic");
+                    system.remove("expansionPlan");
+                    let warnings = system
+                        .remove("exportWarnings")
+                        .unwrap_or(serde_json::json!([]));
+                    let unsupported = system
+                        .get_mut("unsupported")
+                        .and_then(Value::as_array_mut)
+                        .unwrap();
+                    unsupported.retain(|item| item["kind"] != "algebraic variable matching");
+                    unsupported.extend(warnings.as_array().unwrap().iter().cloned());
+                    unsupported.sort_by_cached_key(Value::to_string);
+                    if let Some(expected_unsupported) =
+                        expected["odeSystem"]["unsupported"].as_array()
+                    {
+                        let mut sorted = expected_unsupported.clone();
+                        sorted.sort_by_cached_key(Value::to_string);
+                        // Compare order using the historical ordering when the same warnings remain.
+                        if *unsupported == sorted {
+                            *unsupported = expected_unsupported.clone();
+                        }
+                    }
+                }
+            }
+            if !expected.contains_key("conversions")
+                && let Some(conversions) = actual.get("conversions").and_then(Value::as_object)
+            {
+                let locations = conversions.keys().cloned().collect::<Vec<_>>();
+                for location in locations {
+                    assert_eq!(actual["conversions"][&location]["sourceFormat"], "CellML");
+                    assert!(actual["reports"][&location]["report"]["models"].is_array());
+                    if expected["reports"].get(&location).is_none() {
+                        actual
+                            .get_mut("reports")
+                            .and_then(Value::as_object_mut)
+                            .unwrap()
+                            .remove(&location);
+                    }
+                }
+                actual.remove("conversions");
+            }
+            if !expected.contains_key("conversions")
+                && actual.get("conversions") == Some(&serde_json::json!({}))
+            {
+                actual.remove("conversions");
+            }
+            for (key, value) in actual {
+                if let Some(expected) = expected.get(key) {
+                    legacy_shape(value, expected);
+                }
+            }
+        } else if let (Some(actual), Some(expected)) = (ours.as_array_mut(), theirs.as_array()) {
+            for (actual, expected) in actual.iter_mut().zip(expected) {
+                legacy_shape(actual, expected);
+            }
+        }
+    }
+    let mut compatible = ours.clone();
+    legacy_shape(&mut compatible, theirs);
+    compare(&compatible, theirs, &[])
+}

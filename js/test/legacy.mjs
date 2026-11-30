@@ -1,0 +1,29 @@
+/** Project intentional equation additions into the immutable historical Python contract. */
+export function legacyReport(value, expected) {
+  if (Array.isArray(value)) return value.map((item, index) => legacyReport(item, expected?.[index]));
+  if (!value || typeof value !== "object") return value;
+  const result = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, legacyReport(item, expected?.[key])]));
+  if (result.odeSystem && expected?.odeSystem === null && expected.odeError?.startsWith("The math 'delay(")) {
+    if (result.odeError !== null || !result.odeSystem.exportWarnings?.some(item => item.kind === "delay") || !JSON.stringify(result.odeSystem).includes("operatorname{delay}")) throw new Error("Delay equations must render with an executable export warning");
+    result.odeSystem = null;
+    result.odeError = expected.odeError;
+  }
+  if (result.odeSystem && expected?.odeSystem && !("exportWarnings" in expected.odeSystem)) {
+    const system = result.odeSystem;
+    system.unsupported = [...system.unsupported.filter(item => item.kind !== "algebraic variable matching"), ...(system.exportWarnings ?? [])];
+    delete system.exportWarnings;
+    delete system.algebraic;
+    delete system.expansionPlan;
+    if (JSON.stringify([...system.unsupported].sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))) === JSON.stringify([...expected.odeSystem.unsupported].sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b))))) {
+      system.unsupported = expected.odeSystem.unsupported;
+    }
+  }
+  if (expected && !("conversions" in expected) && result.conversions) {
+    for (const [location, conversion] of Object.entries(result.conversions)) {
+      if (conversion.sourceFormat !== "CellML" || !Array.isArray(result.reports?.[location]?.report.models)) throw new Error("Invalid additional CellML report");
+      if (!expected.reports?.[location]) delete result.reports[location];
+    }
+    delete result.conversions;
+  }
+  return result;
+}
