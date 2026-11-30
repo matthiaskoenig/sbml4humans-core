@@ -1,5 +1,5 @@
 //! The equation report, including failures, compared to Python.
-use sbml4humans_oracles::compare;
+use sbml4humans_oracles::compare_reports;
 #[test]
 fn equation_reports_match_python() {
     let mut failures = Vec::new();
@@ -31,9 +31,10 @@ fn equation_reports_match_python() {
             &std::fs::read(format!("../../testdata/oracles/{name}.json")).unwrap(),
         )
         .unwrap();
-        let ours = serde_json::json!({"system":ours["odeSystem"],"error":ours["odeError"]});
-        let theirs = serde_json::json!({"system":theirs["odeSystem"],"error":theirs["odeError"]});
-        let differences = compare(&ours, &theirs, &[]);
+        let ours = serde_json::json!({"odeSystem":ours["odeSystem"],"odeError":ours["odeError"]});
+        let theirs =
+            serde_json::json!({"odeSystem":theirs["odeSystem"],"odeError":theirs["odeError"]});
+        let differences = compare_reports(&ours, &theirs);
         eprintln!("{name}: {} differences", differences.len());
         failures.extend(
             differences

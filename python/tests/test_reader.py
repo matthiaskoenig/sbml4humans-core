@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import sbml4humans_core as core
+from legacy import legacy_report
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,7 +24,7 @@ class NativeReaderTests(unittest.TestCase):
                 for content in (source, gzip.compress(source)):
                     output = core.report_json(content)
                     self.assertIsInstance(output, bytes)
-                    self.assertEqual(json.loads(output), expected)
+                    self.assertEqual(legacy_report(json.loads(output), expected), expected)
 
     def test_concurrent_reports_and_recovery(self) -> None:
         """Calls release the GIL and keep per-document state isolated."""
@@ -55,7 +56,7 @@ class NativeSourceTests(unittest.TestCase):
                 actual = json.loads(core.source_json((target / case['source']).read_bytes(), **options))
                 for entry in actual['reports'].values():
                     entry['debug']['jsonReportTime'] = '0.0 [s]'
-                self.assertEqual(actual, expected)
+                self.assertEqual(legacy_report(actual, expected), expected)
 
     def test_source_limits_and_recovery(self) -> None:
         """Per-request budgets do not leak to a later request."""

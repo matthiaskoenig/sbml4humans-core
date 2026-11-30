@@ -247,7 +247,7 @@ source = "git+https://github.com/matthiaskoenig/pymetadata-core.git?rev=ac9ffe56
 dependencies = [
  "crc32fast",
  "flate2",
- "roxmltree",
+ "roxmltree 0.21.2",
  "serde",
  "thiserror",
 ]
@@ -355,6 +355,12 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "roxmltree"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
+
+[[package]]
+name = "roxmltree"
 version = "0.21.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
@@ -374,6 +380,30 @@ dependencies = [
  "linux-raw-sys",
  "windows-sys",
 ]
+
+[[package]]
+name = "sbml2cellml-cellml"
+version = "0.0.0"
+source = "git+https://github.com/matthiaskoenig/sbml2cellml.git?rev=12ce37abca2831eeb0568c6016bcd8c30d04d1c4#12ce37abca2831eeb0568c6016bcd8c30d04d1c4"
+dependencies = [
+ "roxmltree 0.20.0",
+ "thiserror",
+]
+
+[[package]]
+name = "sbml2cellml-convert"
+version = "0.0.0"
+source = "git+https://github.com/matthiaskoenig/sbml2cellml.git?rev=12ce37abca2831eeb0568c6016bcd8c30d04d1c4#12ce37abca2831eeb0568c6016bcd8c30d04d1c4"
+dependencies = [
+ "sbml2cellml-cellml",
+ "sbml2cellml-sbml",
+ "thiserror",
+]
+
+[[package]]
+name = "sbml2cellml-sbml"
+version = "0.0.0"
+source = "git+https://github.com/matthiaskoenig/sbml2cellml.git?rev=12ce37abca2831eeb0568c6016bcd8c30d04d1c4#12ce37abca2831eeb0568c6016bcd8c30d04d1c4"
 
 [[package]]
 name = "sbml4humans-abi"
@@ -399,6 +429,9 @@ dependencies = [
  "indexmap",
  "md-5",
  "pymetadata-core",
+ "roxmltree 0.21.2",
+ "sbml2cellml-cellml",
+ "sbml2cellml-convert",
  "sbml4humans-abi",
  "sbml4humans-model",
  "sbml4humans-reader",
@@ -479,13 +512,14 @@ name = "sbml4humans-wasm"
 version = "0.1.0"
 dependencies = [
  "sbml4humans-core",
+ "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "sbmlsim-document"
-version = "0.45.2"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
+version = "0.51.1"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e77a451fcf6db1ca3cc44e68ca25783a2e99dad3#e77a451fcf6db1ca3cc44e68ca25783a2e99dad3"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -493,30 +527,36 @@ dependencies = [
 
 [[package]]
 name = "sbmlsim-ode"
-version = "0.45.2"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
+version = "0.51.1"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e77a451fcf6db1ca3cc44e68ca25783a2e99dad3#e77a451fcf6db1ca3cc44e68ca25783a2e99dad3"
 dependencies = [
  "indexmap",
  "minijinja",
  "minijinja-contrib",
  "regex",
- "roxmltree",
+ "roxmltree 0.21.2",
  "sbmlsim-document",
  "sbmlsim-reader",
+ "sbmlsim-structural",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "sbmlsim-reader"
-version = "0.45.2"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e5c249a40179ecf4aafa25ebe8a0be3864c682e4#e5c249a40179ecf4aafa25ebe8a0be3864c682e4"
+version = "0.51.1"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e77a451fcf6db1ca3cc44e68ca25783a2e99dad3#e77a451fcf6db1ca3cc44e68ca25783a2e99dad3"
 dependencies = [
- "roxmltree",
+ "roxmltree 0.21.2",
  "sbmlsim-document",
  "sha1",
  "thiserror",
 ]
+
+[[package]]
+name = "sbmlsim-structural"
+version = "0.51.1"
+source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?rev=e77a451fcf6db1ca3cc44e68ca25783a2e99dad3#e77a451fcf6db1ca3cc44e68ca25783a2e99dad3"
 
 [[package]]
 name = "serde"

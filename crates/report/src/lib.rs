@@ -7,12 +7,14 @@ mod double;
 mod equation;
 mod links;
 pub mod math;
+mod model_math;
 mod number;
 mod odes;
 mod packages;
 pub mod pk;
 mod source;
 mod types;
+pub use model_math::{export_scoped_model, model_math, selected_model_id};
 pub mod units;
 
 pub use build::{BuildError, build};

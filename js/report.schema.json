@@ -4483,6 +4483,34 @@
       "title": "Model",
       "type": "object"
     },
+    "ModelConversion": {
+      "description": "Original source identity and diagnostics of a model converted to SBML.",
+      "properties": {
+        "sourceFormat": {
+          "const": "CellML",
+          "type": "string"
+        },
+        "sourceVersion": {
+          "type": "string"
+        },
+        "converter": {
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sourceFormat",
+        "sourceVersion",
+        "converter"
+      ],
+      "title": "ModelConversion",
+      "type": "object"
+    },
     "ModelFbc": {
       "description": "The fbc extension of a model.\n\n`strict` exists from Version 2 on and `active_objective` is the attribute\nof the `listOfObjectives`, which the report carries as an object of its own\nonly where the list states something an `SBase` does (fbc §3.3, §3.3.1).",
       "properties": {
@@ -4902,6 +4930,7 @@
             "rate_rule",
             "dilution",
             "assignment_rule",
+            "algebraic_rule",
             "size_rate",
             "initial_assignment",
             "initial_value",
@@ -4989,7 +5018,7 @@
       "type": "object"
     },
     "OdeSystem": {
-      "description": "The ordinary differential equations of the model of a document.\n\nThe system of the model, flattened if it has submodels, as sbmlsim-core writes it:\nthe ODE of every state, the rates of the reactions, the assignment rules in\nthe order of their dependencies, the function definitions, the initial values\nwhich are no number, the events and the constructs it does not hold.",
+      "description": "The differential and algebraic equations of the model of a document.\n\nThe system of the model, flattened if it has submodels, as sbmlsim-core writes it:\nthe ODE of every state, the rates of the reactions, the assignment rules in\nthe order of their dependencies, the function definitions, the initial values\nwhich are no number, the events and the constructs it does not hold.",
       "properties": {
         "odes": {
           "items": {
@@ -5004,6 +5033,12 @@
           "type": "array"
         },
         "assignments": {
+          "items": {
+            "$ref": "#/$defs/OdeEquation"
+          },
+          "type": "array"
+        },
+        "algebraic": {
           "items": {
             "$ref": "#/$defs/OdeEquation"
           },
@@ -5033,6 +5068,12 @@
           },
           "type": "array"
         },
+        "exportWarnings": {
+          "items": {
+            "$ref": "#/$defs/OdeUnsupported"
+          },
+          "type": "array"
+        },
         "expansionPlan": {
           "anyOf": [
             {
@@ -5050,7 +5091,7 @@
       "type": "object"
     },
     "OdeUnsupported": {
-      "description": "A construct of the model which the ODE system does not hold.",
+      "description": "A construct omitted from Math or unsupported by an executable export.",
       "properties": {
         "kind": {
           "type": "string"
@@ -9452,6 +9493,12 @@
     "reports": {
       "additionalProperties": {
         "$ref": "#/$defs/ReportEntry"
+      },
+      "type": "object"
+    },
+    "conversions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ModelConversion"
       },
       "type": "object"
     }

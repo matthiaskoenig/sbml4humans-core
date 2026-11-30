@@ -33,7 +33,7 @@ pub(crate) struct Context<'a> {
 use sbml4humans_model::locations::is_remote_source as remote;
 pub use sbml4humans_model::locations::{normalize_location, resolve_source};
 impl<'a> Context<'a> {
-    fn new(
+    pub(crate) fn new(
         sources: &'a [SourceDocument<'a>],
         reports: &[Report],
         locations: &[&str],
@@ -219,13 +219,30 @@ fn expanded_sizes(
     context: &Context,
     graphs: &[crate::LinkGraph],
 ) -> Vec<Option<u128>> {
+    expanded_sizes_from(reports, context, graphs, None)
+}
+pub(crate) fn expanded_sizes_from(
+    reports: &[Report],
+    context: &Context,
+    graphs: &[crate::LinkGraph],
+    root: Option<(usize, usize)>,
+) -> Vec<Option<u128>> {
     let mut models = Vec::new();
     let mut identities = HashMap::new();
     let mut mains = Vec::new();
     let mut sizes = Vec::new();
     for (entry, (source, report)) in context.sources.iter().zip(reports).enumerate() {
         let first = models.len();
-        mains.push(source.document.model.as_ref().map(|_| first));
+        mains.push(
+            if let Some((selected_entry, position)) =
+                root.filter(|(selected_entry, _)| *selected_entry == entry)
+            {
+                let _ = selected_entry;
+                Some(first + position)
+            } else {
+                source.document.model.as_ref().map(|_| first)
+            },
+        );
         let mut by_scope = HashMap::new();
         for key in graphs[entry].nodes.keys() {
             *by_scope
@@ -293,7 +310,13 @@ fn expanded_sizes(
                     }
                 }
             };
-            (total > 0).then(|| total.saturating_add(graphs[entry].nodes.len() as u128))
+            let own_size = if root.is_some_and(|(selected_entry, _)| selected_entry == entry) {
+                sizes[main]
+            } else {
+                graphs[entry].nodes.len() as u128
+            };
+            (total > 0 || root.is_some_and(|(selected_entry, _)| selected_entry == entry))
+                .then(|| total.saturating_add(own_size))
         })
         .collect()
 }

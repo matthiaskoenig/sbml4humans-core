@@ -130,3 +130,42 @@ fn standalone_models_cannot_replace_derived_archive_locations() {
         assert_eq!(source(XML, &options).unwrap_err().kind, "refused");
     }
 }
+
+#[test]
+fn converter_receives_the_admitted_original_model_and_selected_archive_entry() {
+    let bytes = archive(br#"<omexManifest><content location="a.xml" format="http://identifiers.org/combine.specifications/sbml" master="true"/></omexManifest>"#);
+    let prepared = sbml4humans_core::prepare(&bytes, &SourceOptions::default()).unwrap();
+    let exported = prepared
+        .export("sbml-source", Some("./a.xml"), false, 1000)
+        .unwrap();
+    assert_eq!(exported["filename"], "source.ant");
+    let bundle: serde_json::Value =
+        serde_json::from_str(exported["content"].as_str().unwrap()).unwrap();
+    assert_eq!(bundle["location"], "./a.xml");
+    assert_eq!(
+        bundle["documents"][0]["xml"],
+        std::str::from_utf8(XML).unwrap()
+    );
+    assert!(
+        prepared
+            .export("sbml-source", Some("./absent.xml"), false, 1000)
+            .is_err()
+    );
+}
+
+#[test]
+fn converter_refuses_a_source_without_an_sbml_entry() {
+    let prepared = sbml4humans_core::PreparedSource {
+        archive: true,
+        manifest: vec![],
+        entries: vec![],
+        unavailable: vec![],
+    };
+    assert_eq!(
+        prepared
+            .export("sbml-source", None, false, 1000)
+            .unwrap_err()
+            .kind,
+        "malformed"
+    );
+}

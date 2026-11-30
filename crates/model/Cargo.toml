@@ -13,4 +13,4 @@ publish = false
 workspace = true
 
 [dependencies]
-sbmlsim-document = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "e5c249a40179ecf4aafa25ebe8a0be3864c682e4" }
+sbmlsim-document = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "e77a451fcf6db1ca3cc44e68ca25783a2e99dad3" }

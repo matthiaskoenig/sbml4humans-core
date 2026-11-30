@@ -3,6 +3,8 @@
 use serde::Serialize;
 use std::borrow::Cow;
 use std::io::Read;
+mod cellml_source;
+pub use cellml_source::ModelConversion;
 #[cfg(not(target_arch = "wasm32"))]
 mod filesystem;
 #[cfg(not(target_arch = "wasm32"))]
@@ -16,8 +18,8 @@ pub use host::{
 };
 mod source;
 pub use source::{
-    PreparedEntry, PreparedSource, SourceLimits, SourceManifest, SourceOptions, SourceResponse,
-    prepare, source, source_json,
+    MathScope, PreparedEntry, PreparedSource, SourceLimits, SourceManifest, SourceOptions,
+    SourceResponse, model_math_json, prepare, source, source_json,
 };
 
 /// The maximum uncompressed XML input accepted by the default host API.
@@ -59,8 +61,8 @@ impl ReportError {
 /// Build a typed report from plain or gzipped SBML bytes.
 pub fn report(source: &[u8]) -> Result<sbml4humans_report::Report, ReportError> {
     let decoded = decode(source, MAX_INPUT_BYTES)?;
-    let source = decoded.as_ref();
-    let document = sbml4humans_reader::read(source).map_err(|error| ReportError {
+    let (adapted, _) = cellml_source::adapt(&decoded)?;
+    let document = sbml4humans_reader::read(&adapted).map_err(|error| ReportError {
         kind: "malformed",
         message: error.to_string(),
     })?;

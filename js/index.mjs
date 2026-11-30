@@ -89,6 +89,7 @@ export async function createReader({ source, workerFactory } = {}) {
   return {
     report(input, options) { return submit("report", input, options); },
     source(input, options) { return submit("source", input, options); },
+    scopedMath(input, options) { return submit("scopedMath", input, options); },
     expandEquations(plan, options) { return submit("expandEquations", plan, options); },
     dispose() {
       disposed = true;

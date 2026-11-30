@@ -102,6 +102,50 @@ pub extern "C" fn report_source_build(options_length: usize) -> i32 {
     })
 }
 
+/// Build equations for an explicit canonical model from the admitted source.
+#[unsafe(no_mangle)]
+pub extern "C" fn report_model_math_build(options_length: usize) -> i32 {
+    #[derive(serde::Deserialize)]
+    struct Options {
+        #[serde(flatten)]
+        source: sbml4humans_core::SourceOptions,
+        entry: String,
+        model: String,
+    }
+    BUFFERS.with(|state| {
+        let mut state = state.borrow_mut();
+        if options_length > 65536 || options_length > state.input.len() {
+            return fail(
+                &mut state,
+                ReportError::refused("Invalid model options length."),
+            );
+        }
+        let options = serde_json::from_slice::<Options>(&state.input[..options_length]);
+        let result = match options {
+            Ok(options) => sbml4humans_core::model_math_json(
+                &state.input[options_length..],
+                &options.source,
+                &sbml4humans_core::MathScope {
+                    entry: options.entry,
+                    model: options.model,
+                },
+            ),
+            Err(error) => Err(ReportError {
+                kind: "malformed",
+                message: format!("Invalid model options: {error}"),
+            }),
+        };
+        state.input.clear();
+        match result {
+            Ok(output) => {
+                state.output = output;
+                0
+            }
+            Err(error) => fail(&mut state, error),
+        }
+    })
+}
+
 /// Expand the current page of equations from a report's plan.
 #[unsafe(no_mangle)]
 pub extern "C" fn report_expand_equations(options_length: usize) -> i32 {

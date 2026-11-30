@@ -73,6 +73,9 @@ export interface ReportResponse {
   reports: {
     [k: string]: ReportEntry;
   };
+  conversions?: {
+    [k: string]: ModelConversion;
+  };
 }
 /**
  * The manifest of a COMBINE archive.
@@ -1462,7 +1465,7 @@ export interface Edge {
   targetEntry?: string | null;
 }
 /**
- * The ordinary differential equations of the model of a document.
+ * The differential and algebraic equations of the model of a document.
  *
  * The system of the model, flattened if it has submodels, as sbmlsim-core writes it:
  * the ODE of every state, the rates of the reactions, the assignment rules in
@@ -1473,10 +1476,12 @@ export interface OdeSystem {
   odes?: OdeEquation[];
   reactions?: OdeEquation[];
   assignments?: OdeEquation[];
+  algebraic?: OdeEquation[];
   functions?: OdeEquation[];
   initial?: OdeEquation[];
   events?: OdeEvent[];
   unsupported?: OdeUnsupported[];
+  exportWarnings?: OdeUnsupported[];
   /**
    * A bounded expansion plan for the linked equations, null if it exceeds the size limit.
    */
@@ -1497,6 +1502,7 @@ export interface OdeEquation {
     | "rate_rule"
     | "dilution"
     | "assignment_rule"
+    | "algebraic_rule"
     | "size_rate"
     | "initial_assignment"
     | "initial_value"
@@ -1519,7 +1525,7 @@ export interface OdeEvent {
   assignments?: OdeEquation[];
 }
 /**
- * A construct of the model which the ODE system does not hold.
+ * A construct omitted from Math or unsupported by an executable export.
  */
 export interface OdeUnsupported {
   kind: string;
@@ -1530,4 +1536,13 @@ export interface OdeUnsupported {
  */
 export interface Debug {
   jsonReportTime: string;
+}
+/**
+ * Original source identity and diagnostics of a model converted to SBML.
+ */
+export interface ModelConversion {
+  sourceFormat: "CellML";
+  sourceVersion: string;
+  converter: string;
+  warnings?: string[];
 }

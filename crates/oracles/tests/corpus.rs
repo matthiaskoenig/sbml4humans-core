@@ -1,5 +1,5 @@
 //! Every field of the bundled BioModels and application models is compared.
-use sbml4humans_oracles::compare;
+use sbml4humans_oracles::compare_reports;
 use std::io::Read;
 
 fn decoded(path: &std::path::Path) -> Vec<u8> {
@@ -30,7 +30,7 @@ fn complete_reports_match_the_full_model_corpus() {
                 let input = sbml4humans_libsbml::read(&decoded(&source)).unwrap();
                 serde_json::to_value(sbml4humans_report::build(&input).unwrap()).unwrap()
             };
-            let differences = compare(&actual, &expected, &[]);
+            let differences = compare_reports(&actual, &expected);
             if !differences.is_empty() {
                 eprintln!(
                     "{} ({reader}): {} differences",

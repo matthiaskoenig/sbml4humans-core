@@ -23,7 +23,7 @@ fn all_report_fields_match_python() {
         ] {
             let actual =
                 serde_json::to_value(sbml4humans_report::build(&document).unwrap()).unwrap();
-            let differences = compare(&actual, &expected, &[]);
+            let differences = sbml4humans_oracles::compare_reports(&actual, &expected);
             if !differences.is_empty() {
                 eprintln!("{name} ({reader}): {} differences", differences.len());
             }

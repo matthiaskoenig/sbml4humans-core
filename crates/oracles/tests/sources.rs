@@ -25,7 +25,7 @@ fn complete_source_responses_match_python() {
                 continue;
             }
         };
-        let differences = sbml4humans_oracles::compare(&actual, &expected, &[]);
+        let differences = sbml4humans_oracles::compare_reports(&actual, &expected);
         if !differences.is_empty() {
             eprintln!("{}: {} differences", case["origin"], differences.len());
         }
