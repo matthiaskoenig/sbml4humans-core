@@ -63,6 +63,8 @@ fn main() {
     // the consistency validator's (notably Reaction 21152), changing diagnostics.
     println!("cargo::rustc-link-lib=static:+whole-archive=sbml-static");
     println!("cargo::rustc-link-lib=expat");
-    println!("cargo::rustc-link-lib=z");
-    println!("cargo::rustc-link-lib=bz2");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("emscripten") {
+        println!("cargo::rustc-link-lib=z");
+        println!("cargo::rustc-link-lib=bz2");
+    }
 }

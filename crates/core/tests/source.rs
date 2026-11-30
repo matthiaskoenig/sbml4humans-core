@@ -169,3 +169,46 @@ fn converter_refuses_a_source_without_an_sbml_entry() {
         "malformed"
     );
 }
+
+#[test]
+fn browser_converter_rebinds_only_closed_comp_sources() {
+    let root = br#"<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" xmlns:comp="http://www.sbml.org/sbml/level3/version1/comp/version1" level="3" version="1" comp:required="true"><comp:listOfExternalModelDefinitions><comp:externalModelDefinition comp:id="external" comp:source="child.xml"/></comp:listOfExternalModelDefinitions><model id="root"/></sbml>"#;
+    let mut writer = pymetadata_core::zip::Writer::new(Vec::new());
+    writer.add_stored("manifest.xml", br#"<omexManifest><content location="root.xml" format="http://identifiers.org/combine.specifications/sbml" master="true"/><content location="child.xml" format="http://identifiers.org/combine.specifications/sbml"/></omexManifest>"#).unwrap();
+    writer.add_stored("root.xml", root).unwrap();
+    writer.add_stored("child.xml", XML).unwrap();
+    let prepared =
+        sbml4humans_core::prepare(&writer.into_bytes().unwrap(), &SourceOptions::default())
+            .unwrap();
+    let output = prepared
+        .export("browser-source", Some("./root.xml"), false, 1000)
+        .unwrap();
+    let bundle: serde_json::Value =
+        serde_json::from_str(output["content"].as_str().unwrap()).unwrap();
+    assert_eq!(bundle["location"], "/sources/0.xml");
+    assert!(
+        bundle["documents"][0]["xml"]
+            .as_str()
+            .unwrap()
+            .contains("comp:source=\"/sources/1.xml\"")
+    );
+    for target in [
+        "https://example.org/child.xml",
+        "../../child.xml",
+        "file:///etc/passwd",
+        "missing.xml",
+    ] {
+        let input = std::str::from_utf8(root)
+            .unwrap()
+            .replace("child.xml", target);
+        let prepared =
+            sbml4humans_core::prepare(input.as_bytes(), &SourceOptions::default()).unwrap();
+        assert_eq!(
+            prepared
+                .export("browser-source", None, false, 1000)
+                .unwrap_err()
+                .kind,
+            "refused"
+        );
+    }
+}

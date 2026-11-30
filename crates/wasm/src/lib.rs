@@ -146,6 +146,52 @@ pub extern "C" fn report_model_math_build(options_length: usize) -> i32 {
     })
 }
 
+/// Export one canonical model through the same generator as native hosts.
+#[unsafe(no_mangle)]
+pub extern "C" fn report_export_build(options_length: usize) -> i32 {
+    #[derive(serde::Deserialize)]
+    struct Options {
+        #[serde(flatten)]
+        source: sbml4humans_core::SourceOptions,
+        format: String,
+        entry: Option<String>,
+        model: Option<String>,
+        #[serde(default)]
+        simulator: bool,
+    }
+    BUFFERS.with(|state| {
+        let mut state = state.borrow_mut();
+        let result = (|| {
+            if options_length > 65536 || options_length > state.input.len() {
+                return Err(ReportError::refused("Invalid export options length."));
+            }
+            let options: Options = serde_json::from_slice(&state.input[..options_length])
+                .map_err(|e| ReportError::refused(format!("Invalid export options: {e}")))?;
+            let prepared =
+                sbml4humans_core::prepare(&state.input[options_length..], &options.source)?;
+            let output = prepared.export_model(
+                &options.format,
+                options.entry.as_deref(),
+                options.simulator,
+                options.source.max_expanded_elements,
+                options.model.as_deref(),
+            )?;
+            serde_json::to_vec(&output).map_err(|e| ReportError {
+                kind: "internal",
+                message: e.to_string(),
+            })
+        })();
+        state.input.clear();
+        match result {
+            Ok(output) => {
+                state.output = output;
+                0
+            }
+            Err(error) => fail(&mut state, error),
+        }
+    })
+}
+
 /// Expand the current page of equations from a report's plan.
 #[unsafe(no_mangle)]
 pub extern "C" fn report_expand_equations(options_length: usize) -> i32 {

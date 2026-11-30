@@ -11,6 +11,7 @@ export interface Reader {
   report(input: Input, options?: ReportOptions): Promise<Report>;
   source(input: Input, options?: SourceOptions): Promise<ReportResponse>;
   scopedMath(input: Input, options: ScopedMathOptions): Promise<ScopedModelMath>;
+  export(input: Input, options: ExportOptions): Promise<ModelExport>;
   expandEquations(plan: string, options: EquationExpansionOptions): Promise<ExpandedEquation[]>;
   /** Terminate the worker and reject outstanding requests with AbortError. */
   dispose(): void;
@@ -60,3 +61,11 @@ export interface ScopedModelMath {
   odeSystem: OdeSystem | null;
   odeError: string | null;
 }
+
+export interface ExportOptions extends SourceOptions {
+  format: string;
+  entry?: string;
+  model?: string;
+  simulator?: boolean;
+}
+export interface ModelExport { filename: string; content: string; }

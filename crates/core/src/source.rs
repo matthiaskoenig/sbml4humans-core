@@ -501,7 +501,7 @@ impl PreparedSource {
         }
         // A format converter needs the admitted originals, not the derived ODE model.
         // Source selection, archive limits, trusted companions and comp budgets stay here.
-        if format == "sbml-source" {
+        if format == "sbml-source" || format == "browser-source" {
             let selected = self.entries.get(entry).ok_or_else(|| ReportError {
                 kind: "malformed",
                 message: "The source has no selected SBML entry.".into(),
@@ -516,7 +516,7 @@ impl PreparedSource {
                     message: "The model exceeds the expanded element budget.".into(),
                 });
             }
-            let documents = self
+            let mut documents = self
                 .entries
                 .iter()
                 .map(|item| {
@@ -560,10 +560,71 @@ impl PreparedSource {
                         .and_then(|m| m.element.id.as_deref())
                 })
                 .unwrap_or("model");
+            let selected_location = if format == "browser-source" {
+                // Only admitted files exist in the converter's MEMFS. Rebind every
+                // external comp reference, including unused definitions, before loading.
+                let names: std::collections::HashMap<_, _> = self
+                    .entries
+                    .iter()
+                    .enumerate()
+                    .map(|(i, item)| {
+                        (
+                            sbml4humans_model::locations::normalize_location(&item.location)
+                                .expect("prepared location"),
+                            format!("/sources/{i}.xml"),
+                        )
+                    })
+                    .collect();
+                for document in &mut documents {
+                    let location = document["location"].as_str().expect("document location");
+                    let xml = document["xml"].as_str().expect("document XML");
+                    let parsed = roxmltree::Document::parse(xml)
+                        .map_err(|e| ReportError::refused(e.to_string()))?;
+                    let mut edits = Vec::new();
+                    for node in parsed.descendants().filter(|n| {
+                        n.is_element()
+                            && n.tag_name().name() == "externalModelDefinition"
+                            && n.tag_name()
+                                .namespace()
+                                .is_some_and(|ns| ns.contains("/comp/"))
+                    }) {
+                        let attribute = node
+                            .attributes()
+                            .find(|a| a.name() == "source")
+                            .ok_or_else(|| {
+                                ReportError::refused("An external model has no source.")
+                            })?;
+                        let target = sbml4humans_model::locations::resolve_source(
+                            location,
+                            attribute.value(),
+                        )
+                        .and_then(|name| names.get(&name))
+                        .ok_or_else(|| {
+                            ReportError::refused(
+                                "An external model source is outside the admitted bundle.",
+                            )
+                        })?;
+                        edits.push((attribute.range_value(), target.clone()));
+                    }
+                    let mut rebound = xml.to_owned();
+                    for (range, replacement) in edits.into_iter().rev() {
+                        rebound.replace_range(range, &replacement);
+                    }
+                    let path = names[&sbml4humans_model::locations::normalize_location(location)
+                        .expect("prepared location")]
+                        .clone();
+                    *document = serde_json::json!({"location": path, "xml": rebound});
+                }
+                names[&sbml4humans_model::locations::normalize_location(&selected.location)
+                    .expect("prepared location")]
+                    .clone()
+            } else {
+                selected.location.clone()
+            };
             return Ok(serde_json::json!({
                 "filename": format!("{id}.ant"),
                 "content": serde_json::to_string(&serde_json::json!({
-                    "location": selected.location, "documents": documents, "modelId":model_id,
+                    "location": selected_location, "documents": documents, "modelId":model_id,
                 })).map_err(|e| ReportError { kind: "internal", message: e.to_string() })?,
             }));
         }

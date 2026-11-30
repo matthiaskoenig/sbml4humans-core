@@ -24,7 +24,7 @@
   ],
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test --test-isolation=none test/*.test.mjs",
     "test:browser": "node test/browser.mjs"
   },
   "types": "./index.d.mts",
