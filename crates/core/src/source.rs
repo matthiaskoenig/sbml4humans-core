@@ -406,6 +406,46 @@ impl PreparedSource {
                 })
                 .unwrap_or(0)
         };
+        // A format converter needs the admitted originals, not the derived ODE model.
+        // Source selection, archive limits, trusted companions and comp budgets stay here.
+        if format == "sbml-source" {
+            let selected = self.entries.get(entry).ok_or_else(|| ReportError {
+                kind: "malformed",
+                message: "The source has no selected SBML entry.".into(),
+            })?;
+            if self.indices()?[entry]
+                .expanded_size
+                .is_some_and(|size| size > budget as u128)
+            {
+                return Err(ReportError {
+                    kind: "refused",
+                    message: "The model exceeds the expanded element budget.".into(),
+                });
+            }
+            let documents = self
+                .entries
+                .iter()
+                .map(|item| {
+                    let xml = std::str::from_utf8(&item.xml).map_err(|e| ReportError {
+                        kind: "malformed",
+                        message: e.to_string(),
+                    })?;
+                    Ok(serde_json::json!({ "location": item.location, "xml": xml }))
+                })
+                .collect::<Result<Vec<_>, ReportError>>()?;
+            let id = selected
+                .document
+                .model
+                .as_ref()
+                .and_then(|model| model.element.id.as_deref())
+                .unwrap_or("model");
+            return Ok(serde_json::json!({
+                "filename": format!("{id}.ant"),
+                "content": serde_json::to_string(&serde_json::json!({
+                    "location": selected.location, "documents": documents,
+                })).map_err(|e| ReportError { kind: "internal", message: e.to_string() })?,
+            }));
+        }
         let exported = sbml4humans_report::export_model(
             &self.documents(),
             &self.locations(),
