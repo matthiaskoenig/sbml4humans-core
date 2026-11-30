@@ -339,6 +339,7 @@ impl PreparedSource {
     ///
     /// # Errors
     /// Propagates source-adapter failures; unreadable models remain known locations.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn admit_companions(
         &mut self,
         options: &SourceOptions,
