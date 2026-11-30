@@ -75,7 +75,18 @@ pub(crate) fn apply_in<'a>(
     let Some(output) = report.models.first() else {
         return;
     };
-    let links = links(output);
+    let mut links = links(output);
+    if sbml4humans_model::packages::children(&original.element, "comp", "listOfSubmodels")
+        .is_empty()
+    {
+        links.rules.extend(
+            output
+                .list_of_rules
+                .iter()
+                .enumerate()
+                .map(|(position, rule)| (position, rule.sbase.pk.clone())),
+        );
+    }
     let result = (|| {
         let flattened;
         let model =

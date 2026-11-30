@@ -916,3 +916,21 @@ fn a_sum_one_term_wider_than_the_bound_costs_the_whole_report() {
         "one term past the bound"
     );
 }
+
+#[test]
+fn algebraic_equations_keep_unnamed_source_links_after_other_rule_kinds() {
+    let source = std::str::from_utf8(ALGEBRAIC_RULES).unwrap()
+        .replace("<listOfRules>", r#"<listOfRules><rateRule variable="k1"><math xmlns="http://www.w3.org/1998/Math/MathML"><cn>0</cn></math></rateRule>"#);
+    let json = report_of(source.as_bytes());
+    assert_eq!(json["odeError"], serde_json::Value::Null);
+    for (position, key) in [
+        "algebraic/AlgebraicRule:algebraicRule.0",
+        "algebraic/AlgebraicRule:meta_algebraic",
+        "algebraic/AlgebraicRule:algebraicRule.2",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert_eq!(json["odeSystem"]["algebraic"][position]["variable"], *key);
+    }
+}
