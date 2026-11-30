@@ -76,8 +76,7 @@ pub struct SourceResponse {
     pub manifest: SourceManifest,
     /// Complete reports in manifest order.
     pub reports: IndexMap<String, ReportEntry>,
-    /// Model conversions by source location. Absent for sources already written in SBML.
-    #[serde(skip_serializing_if = "IndexMap::is_empty")]
+    /// Model conversions by source location. Empty for sources already written in SBML.
     pub conversions: IndexMap<String, crate::ModelConversion>,
 }
 fn archive_error(error: pymetadata_core::error::OmexError) -> ReportError {
