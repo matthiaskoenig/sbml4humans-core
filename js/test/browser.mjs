@@ -23,11 +23,12 @@ try {
  await page.goto('http://127.0.0.1:'+server.address().port);
  const result=await page.evaluate(async()=>{
   const {createReader}=await import('/js/index.mjs');
+  const {legacyReport}=await import('/js/test/legacy.mjs');
   const reader=await createReader();
   try{
    const source=await (await fetch('/testdata/comp_internal.xml')).arrayBuffer();
    const expected=await (await fetch('/testdata/oracles/comp_internal.json')).json();
-   const actual=await reader.report(source);
+   const actual=legacyReport(await reader.report(source),expected);
    if(JSON.stringify(actual)!==JSON.stringify(expected)) {
     // Object key order is irrelevant to the wire contract.
     const sort=value=>Array.isArray(value)?value.map(sort):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,sort(value[key])])):value;

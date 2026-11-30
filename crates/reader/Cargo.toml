@@ -10,7 +10,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-sbmlsim-reader = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "00c3e33325d0c375649ef0557a6ac1b816ffaaba" }
+sbmlsim-reader = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "e77a451fcf6db1ca3cc44e68ca25783a2e99dad3" }
 
 [lints]
 workspace = true

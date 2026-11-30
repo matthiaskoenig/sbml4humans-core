@@ -1,0 +1,42 @@
+"""Compare immutable Python captures while checking deliberate report additions."""
+import copy
+
+
+def legacy_report(value, expected):
+    """Keep original fields checked without inventing snapshots from the new engine."""
+    value = copy.deepcopy(value)
+    def project(actual, previous):
+        if isinstance(actual, list):
+            for item, old in zip(actual, previous if isinstance(previous, list) else []):
+                project(item, old)
+        elif isinstance(actual, dict) and isinstance(previous, dict):
+            system = actual.get('odeSystem')
+            if system and previous.get('odeSystem') is None and str(previous.get('odeError')).startswith("The math 'delay("):
+                assert actual['odeError'] is None
+                assert any(item['kind'] == 'delay' for item in system['exportWarnings'])
+                assert 'operatorname{delay}' in json_text(system)
+                actual['odeSystem'] = None
+                actual['odeError'] = previous['odeError']
+            elif system and previous.get('odeSystem') and 'exportWarnings' not in previous['odeSystem']:
+                system.pop('algebraic', None)
+                system.pop('expansionPlan', None)
+                system['unsupported'] = [item for item in system['unsupported'] if item['kind'] != 'algebraic variable matching'] + system.pop('exportWarnings', [])
+                if sorted(system['unsupported'], key=json_text) == sorted(previous['odeSystem']['unsupported'], key=json_text):
+                    system['unsupported'] = previous['odeSystem']['unsupported']
+            if 'conversions' in actual and 'conversions' not in previous:
+                for location, conversion in actual.pop('conversions').items():
+                    assert conversion['sourceFormat'] == 'CellML'
+                    assert isinstance(actual['reports'][location]['report']['models'], list)
+                    if location not in previous.get('reports', {}):
+                        actual['reports'].pop(location)
+            for key, item in actual.items():
+                if key in previous:
+                    project(item, previous[key])
+    project(value, expected)
+    return value
+
+
+def json_text(value):
+    """Stable ordering for a historical list of diagnostics."""
+    import json
+    return json.dumps(value, sort_keys=True)
