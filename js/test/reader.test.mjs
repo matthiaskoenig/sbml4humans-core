@@ -124,3 +124,20 @@ test("a worker expands a page of equations from an opted-in report", async () =>
     reader.dispose();
   }
 });
+
+test("scoped equations use the canonical definition through both WASM APIs", async () => {
+  const xml = await readFile(new URL("../../crates/core/tests/standard_comp.xml", import.meta.url));
+  const options = {entry: "./model.xml", model: "standard_decay/Model:standard_decay", includeExpansionPlan: true};
+  const direct = await instantiateReader(module);
+  const worker = await createReader({source: module});
+  try {
+    const expected = direct.scopedMath(xml, options);
+    assert.equal(expected.modelPk, options.model);
+    assert.equal(expected.odeError, null);
+    assert.equal(expected.odeSystem.odes.length, 1);
+    assert.equal(expected.odeSystem.odes[0].variable, "standard_decay/Parameter:x");
+    assert.deepEqual(await worker.scopedMath(xml, options), expected);
+    await assert.rejects(worker.scopedMath(xml, {...options, model: "not-a-model"}));
+    assert.deepEqual(await worker.scopedMath(xml, options), expected);
+  } finally { direct.release(); worker.dispose(); }
+});

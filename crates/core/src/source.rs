@@ -61,6 +61,14 @@ impl Default for SourceOptions {
         }
     }
 }
+/// An explicit source entry and canonical authored model key.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct MathScope {
+    /// Canonical manifest location.
+    pub entry: String,
+    /// Canonical key produced by the report builder, never parsed from an identifier prefix.
+    pub model: String,
+}
 /// The public COMBINE manifest, including its two derived entries.
 #[derive(Debug, Serialize)]
 pub struct SourceManifest {
@@ -428,7 +436,10 @@ impl PreparedSource {
         simulator: bool,
         budget: usize,
     ) -> Result<serde_json::Value, ReportError> {
-        let entry = if let Some(location) = location {
+        self.export_model(format, location, simulator, budget, None)
+    }
+    fn selected_entry(&self, location: Option<&str>) -> Result<usize, ReportError> {
+        Ok(if let Some(location) = location {
             self.entries
                 .iter()
                 .position(|entry| entry.location == location)
@@ -446,7 +457,48 @@ impl PreparedSource {
                         .position(|entry| entry.location == master.location)
                 })
                 .unwrap_or(0)
-        };
+        })
+    }
+
+    /// Typeset one canonical model with an optional bounded expansion plan.
+    pub fn model_math(
+        &self,
+        location: Option<&str>,
+        model: Option<&str>,
+        budget: usize,
+        expansion: bool,
+    ) -> Result<serde_json::Value, ReportError> {
+        let entry = self.selected_entry(location)?;
+        sbml4humans_report::model_math(
+            &self.documents(),
+            &self.locations(),
+            entry,
+            model,
+            budget,
+            expansion,
+        )
+        .map_err(|message| ReportError {
+            kind: "malformed",
+            message,
+        })
+    }
+
+    /// Export an explicit authored model within its original admitted document context.
+    pub fn export_model(
+        &self,
+        format: &str,
+        location: Option<&str>,
+        simulator: bool,
+        budget: usize,
+        model_pk: Option<&str>,
+    ) -> Result<serde_json::Value, ReportError> {
+        let entry = self.selected_entry(location)?;
+        if format == "math" {
+            let math = self.model_math(location, model_pk, budget, true)?;
+            return Ok(
+                serde_json::json!({"filename":"model.math.json", "content":serde_json::to_string(&math).map_err(|e| ReportError {kind:"internal",message:e.to_string()})?}),
+            );
+        }
         // A format converter needs the admitted originals, not the derived ODE model.
         // Source selection, archive limits, trusted companions and comp budgets stay here.
         if format == "sbml-source" {
@@ -454,9 +506,10 @@ impl PreparedSource {
                 kind: "malformed",
                 message: "The source has no selected SBML entry.".into(),
             })?;
-            if self.indices()?[entry]
-                .expanded_size
-                .is_some_and(|size| size > budget as u128)
+            if model_pk.is_none()
+                && self.indices()?[entry]
+                    .expanded_size
+                    .is_some_and(|size| size > budget as u128)
             {
                 return Err(ReportError {
                     kind: "refused",
@@ -474,18 +527,64 @@ impl PreparedSource {
                     Ok(serde_json::json!({ "location": item.location, "xml": xml }))
                 })
                 .collect::<Result<Vec<_>, ReportError>>()?;
-            let id = selected
-                .document
-                .model
-                .as_ref()
-                .and_then(|model| model.element.id.as_deref())
+            let model_id = model_pk
+                .map(|pk| {
+                    sbml4humans_report::selected_model_id(
+                        &self.documents(),
+                        &self.locations(),
+                        entry,
+                        pk,
+                        budget,
+                    )
+                })
+                .transpose()
+                .map_err(|message| ReportError {
+                    kind: "malformed",
+                    message,
+                })?
+                .flatten();
+            if model_pk.is_some() && model_id.is_none() {
+                return Err(ReportError {
+                    kind: "refused",
+                    message: "The selected model needs an identifier for Antimony conversion."
+                        .into(),
+                });
+            }
+            let id = model_id
+                .as_deref()
+                .or_else(|| {
+                    selected
+                        .document
+                        .model
+                        .as_ref()
+                        .and_then(|m| m.element.id.as_deref())
+                })
                 .unwrap_or("model");
             return Ok(serde_json::json!({
                 "filename": format!("{id}.ant"),
                 "content": serde_json::to_string(&serde_json::json!({
-                    "location": selected.location, "documents": documents,
+                    "location": selected.location, "documents": documents, "modelId":model_id,
                 })).map_err(|e| ReportError { kind: "internal", message: e.to_string() })?,
             }));
+        }
+        if let Some(pk) = model_pk {
+            let exported = sbml4humans_report::export_scoped_model(
+                &self.documents(),
+                &self.locations(),
+                entry,
+                pk,
+                format,
+                simulator,
+                budget,
+            )
+            .map_err(|message| ReportError {
+                kind: "malformed",
+                message,
+            })?;
+            return serde_json::to_value(exported).map_err(|e| ReportError {
+                kind: "internal",
+                message: e.to_string(),
+            });
         }
         let exported = sbml4humans_report::export_model(
             &self.documents(),
@@ -570,6 +669,24 @@ pub fn source(source: &[u8], options: &SourceOptions) -> Result<SourceResponse, 
 /// Returns input, report or serialization failures, as [`source`].
 pub fn source_json(input: &[u8], options: &SourceOptions) -> Result<Vec<u8>, ReportError> {
     serde_json::to_vec(&source(input, options)?).map_err(|e| ReportError {
+        kind: "internal",
+        message: e.to_string(),
+    })
+}
+
+/// Serialize only the requested authored model, preserving the source response contract.
+pub fn model_math_json(
+    input: &[u8],
+    options: &SourceOptions,
+    scope: &MathScope,
+) -> Result<Vec<u8>, ReportError> {
+    let result = prepare(input, options)?.model_math(
+        Some(&scope.entry),
+        Some(&scope.model),
+        options.max_expanded_elements,
+        options.include_expansion_plan,
+    )?;
+    serde_json::to_vec(&result).map_err(|e| ReportError {
         kind: "internal",
         message: e.to_string(),
     })

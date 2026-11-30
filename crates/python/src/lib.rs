@@ -106,6 +106,7 @@ struct ExportRequest {
     simulator: bool,
     #[serde(rename = "sourceEntry")]
     source_entry: Option<String>,
+    model: Option<String>,
 }
 
 /// Source admission and ODE export stay inside the same native pipeline.
@@ -126,11 +127,12 @@ fn ode_path_json<'py>(
                 &request.source,
                 request.source_entry.as_deref(),
             )?;
-            let exported = prepared.export(
+            let exported = prepared.export_model(
                 &request.format,
                 request.entry.as_deref(),
                 request.simulator,
                 request.source.max_expanded_elements,
+                request.model.as_deref(),
             )?;
             serde_json::to_vec(&exported).map_err(|e| sbml4humans_core::ReportError {
                 kind: "internal",

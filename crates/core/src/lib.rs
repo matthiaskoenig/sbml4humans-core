@@ -18,8 +18,8 @@ pub use host::{
 };
 mod source;
 pub use source::{
-    PreparedEntry, PreparedSource, SourceLimits, SourceManifest, SourceOptions, SourceResponse,
-    prepare, source, source_json,
+    MathScope, PreparedEntry, PreparedSource, SourceLimits, SourceManifest, SourceOptions,
+    SourceResponse, model_math_json, prepare, source, source_json,
 };
 
 /// The maximum uncompressed XML input accepted by the default host API.

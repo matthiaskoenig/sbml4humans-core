@@ -114,6 +114,7 @@ def ode_path_json(
     max_expanded_elements: int = 10000,
     limits: dict[str, int] | None = None,
     source_entry: str | None = None,
+    model: str | None = None,
 ) -> bytes:
     """Export one admitted model with the shared Rust generator."""
     source = {"maxExpandedElements": max_expanded_elements}
@@ -128,6 +129,7 @@ def ode_path_json(
                 "format": format,
                 "entry": location,
                 "sourceEntry": source_entry,
+                "model": model,
                 "simulator": simulator,
             }
         ),

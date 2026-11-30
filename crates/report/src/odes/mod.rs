@@ -11,7 +11,7 @@ impl<'a> ModelResolver<'a> for crate::source::Context<'a> {
         self.budget
     }
 }
-fn links(report: &ReportModel) -> Links {
+pub(crate) fn links(report: &ReportModel) -> Links {
     let mut links = Links::default();
     macro_rules! index {
         ($items:expr) => {

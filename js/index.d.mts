@@ -1,4 +1,4 @@
-import type { Report, ReportResponse } from "./report.js";
+import type { Report, ReportResponse, OdeSystem } from "./report.js";
 export type { Report } from "./report.js";
 export type Input = string | ArrayBuffer | ArrayBufferView;
 export type WasmSource = WebAssembly.Module | BufferSource | URL | string;
@@ -10,6 +10,7 @@ export interface ReportOptions {
 export interface Reader {
   report(input: Input, options?: ReportOptions): Promise<Report>;
   source(input: Input, options?: SourceOptions): Promise<ReportResponse>;
+  scopedMath(input: Input, options: ScopedMathOptions): Promise<ScopedModelMath>;
   expandEquations(plan: string, options: EquationExpansionOptions): Promise<ExpandedEquation[]>;
   /** Terminate the worker and reject outstanding requests with AbortError. */
   dispose(): void;
@@ -48,4 +49,14 @@ export interface ExpandedEquation {
   position: number;
   /** A null value leaves the compact row visible if expansion exceeded a limit. */
   lines: string[] | null;
+}
+
+export interface ScopedMathOptions extends SourceOptions {
+  entry: string;
+  model: string;
+}
+export interface ScopedModelMath {
+  modelPk: string;
+  odeSystem: OdeSystem | null;
+  odeError: string | null;
 }

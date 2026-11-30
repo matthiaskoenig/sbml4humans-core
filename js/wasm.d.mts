@@ -1,8 +1,9 @@
 import type { Report, ReportResponse } from "./report.js";
-import type { Input, WasmSource, SourceOptions, EquationExpansionOptions, ExpandedEquation } from "./index.mjs";
+import type { Input, WasmSource, SourceOptions, EquationExpansionOptions, ExpandedEquation, ScopedMathOptions, ScopedModelMath } from "./index.mjs";
 export interface SynchronousReader {
   report(source: Input): Report;
   source(source: Input, options?: Omit<SourceOptions, "signal" | "transfer">): ReportResponse;
+  scopedMath(source: Input, options: Omit<ScopedMathOptions, "signal" | "transfer">): ScopedModelMath;
   expandEquations(plan: string, options: Omit<EquationExpansionOptions, "signal">): ExpandedEquation[];
   release(): void;
 }

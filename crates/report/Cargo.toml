@@ -13,7 +13,7 @@ publish = false
 workspace = true
 
 [dependencies]
-sbmlsim-ode = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "006f95f00909c4b337381c39e5a1d8b1b5ec373d" }
+sbmlsim-ode = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", rev = "00c3e33325d0c375649ef0557a6ac1b816ffaaba" }
 indexmap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
