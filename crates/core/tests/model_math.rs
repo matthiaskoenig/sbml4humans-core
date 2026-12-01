@@ -26,18 +26,37 @@ fn scoped_math_links_authored_definition_and_keeps_parent_composition() {
         math["odeSystem"]["odes"][0]["variable"],
         "standard_decay/Parameter:x"
     );
+    let initial = math["odeSystem"]["initial"].as_array().unwrap();
+    assert_eq!(initial.len(), 1);
+    assert_eq!(initial[0]["variable"], "standard_decay/Parameter:x");
+    assert_eq!(initial[0]["origin"], "initial_value");
+    assert_eq!(initial[0]["lines"], serde_json::json!(["2"]));
+
     let parent = source.report(&SourceOptions::default()).unwrap();
-    assert_eq!(
-        parent.reports["./model.xml"]
-            .report
-            .ode_system
-            .as_ref()
-            .unwrap()["odes"]
-            .as_array()
-            .unwrap()
-            .len(),
-        3
+    let system = parent.reports["./model.xml"]
+        .report
+        .ode_system
+        .as_ref()
+        .unwrap();
+    assert_eq!(system["odes"].as_array().unwrap().len(), 3);
+    let initial = system["initial"].as_array().unwrap();
+    assert_eq!(initial.len(), 3);
+    let root = initial
+        .iter()
+        .find(|row| row["variable"] == "parent/Parameter:p")
+        .unwrap();
+    assert_eq!(root["lines"], serde_json::json!(["99"]));
+    let instances: Vec<_> = initial
+        .iter()
+        .filter(|row| row["variable"].is_null())
+        .collect();
+    assert_eq!(instances.len(), 2);
+    assert!(
+        instances
+            .iter()
+            .all(|row| row["lines"] == serde_json::json!(["2"]))
     );
+    assert_ne!(instances[0]["lhs"], instances[1]["lhs"]);
     for fmt in ["python", "markdown", "typst", "latex"] {
         let export = source
             .export_model(

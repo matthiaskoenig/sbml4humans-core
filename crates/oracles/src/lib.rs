@@ -186,9 +186,32 @@ pub fn load_maths() -> Vec<MathFixture> {
     file.maths
 }
 
+fn literal_initial_value(row: &Value) -> bool {
+    if row["origin"] != "initial_value" {
+        return false;
+    }
+    let Some([line]) = row["lines"].as_array().map(Vec::as_slice) else {
+        return false;
+    };
+    let Some(line) = line.as_str() else {
+        return false;
+    };
+    if line.parse::<f64>().is_ok() || matches!(line, r"\mathrm{NaN}" | r"\infty" | r"-\infty") {
+        return true;
+    }
+    let (mantissa, power) = line
+        .split_once(r" \times ")
+        .unwrap_or(("1", line.strip_prefix('-').unwrap_or(line)));
+    mantissa.parse::<f64>().is_ok()
+        && power
+            .strip_prefix("10^{")
+            .and_then(|exponent| exponent.strip_suffix('}'))
+            .is_some_and(|exponent| exponent.parse::<i32>().is_ok())
+}
+
 /// Compare historical reports while independently checking deliberate equation additions.
 /// The captured Python fixtures stay immutable: executable-export warnings used to share the
-/// Math omissions list, and the old printer rejected every delay expression.
+/// Math omissions list, the old printer rejected delays, and literal state values were omitted.
 pub fn compare_reports(ours: &Value, theirs: &Value) -> Vec<String> {
     fn legacy_shape(ours: &mut Value, theirs: &Value) {
         if let (Some(actual), Some(expected)) = (ours.as_object_mut(), theirs.as_object()) {
@@ -216,6 +239,12 @@ pub fn compare_reports(ours: &Value, theirs: &Value) -> Vec<String> {
                 } else {
                     system.remove("algebraic");
                     system.remove("expansionPlan");
+                    if expected["odeSystem"].get("exportWarnings").is_none()
+                        && let Some(initial) =
+                            system.get_mut("initial").and_then(Value::as_array_mut)
+                    {
+                        initial.retain(|row| !literal_initial_value(row));
+                    }
                     let warnings = system
                         .remove("exportWarnings")
                         .unwrap_or(serde_json::json!([]));

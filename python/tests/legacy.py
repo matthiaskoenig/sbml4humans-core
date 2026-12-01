@@ -1,5 +1,17 @@
 """Compare immutable Python captures while checking deliberate report additions."""
 import copy
+import re
+
+
+_LATEX_NUMBER = re.compile(r"-?(?:\d+(?:\.\d+)?(?: \\times 10\^\{-?\d+\})?|10\^\{-?\d+\}|\\infty)|\\mathrm\{NaN\}")
+
+
+def _literal_initial_value(row):
+    return (
+        row['origin'] == 'initial_value'
+        and len(row['lines']) == 1
+        and _LATEX_NUMBER.fullmatch(row['lines'][0]) is not None
+    )
 
 
 def legacy_report(value, expected):
@@ -20,6 +32,7 @@ def legacy_report(value, expected):
             elif system and previous.get('odeSystem') and 'exportWarnings' not in previous['odeSystem']:
                 system.pop('algebraic', None)
                 system.pop('expansionPlan', None)
+                system['initial'] = [row for row in system['initial'] if not _literal_initial_value(row)]
                 system['unsupported'] = [item for item in system['unsupported'] if item['kind'] != 'algebraic variable matching'] + system.pop('exportWarnings', [])
                 if sorted(system['unsupported'], key=json_text) == sorted(previous['odeSystem']['unsupported'], key=json_text):
                     system['unsupported'] = previous['odeSystem']['unsupported']

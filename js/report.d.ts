@@ -1469,8 +1469,8 @@ export interface Edge {
  *
  * The system of the model, flattened if it has submodels, as sbmlsim-core writes it:
  * the ODE of every state, the rates of the reactions, the assignment rules in
- * the order of their dependencies, the function definitions, the initial values
- * which are no number, the events and the constructs it does not hold.
+ * the order of their dependencies, the function definitions, declared state initial
+ * values and initial assignment formulas, the events and the constructs it does not hold.
  */
 export interface OdeSystem {
   odes?: OdeEquation[];
