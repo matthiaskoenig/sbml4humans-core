@@ -1,3 +1,5 @@
+const latexNumber = /^(?:-?(?:\d+(?:\.\d+)?(?: \\times 10\^\{-?\d+\})?|10\^\{-?\d+\}|\\infty)|\\mathrm\{NaN\})$/;
+
 /** Project intentional equation additions into the immutable historical Python contract. */
 export function legacyReport(value, expected) {
   if (Array.isArray(value)) return value.map((item, index) => legacyReport(item, expected?.[index]));
@@ -14,6 +16,7 @@ export function legacyReport(value, expected) {
     delete system.exportWarnings;
     delete system.algebraic;
     delete system.expansionPlan;
+    system.initial = system.initial.filter(row => row.origin !== "initial_value" || row.lines.length !== 1 || !latexNumber.test(row.lines[0]));
     if (JSON.stringify([...system.unsupported].sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))) === JSON.stringify([...expected.odeSystem.unsupported].sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b))))) {
       system.unsupported = expected.odeSystem.unsupported;
     }

@@ -139,7 +139,20 @@ test("scoped equations use the canonical definition through both WASM APIs", asy
     assert.equal(expected.odeError, null);
     assert.equal(expected.odeSystem.odes.length, 1);
     assert.equal(expected.odeSystem.odes[0].variable, "standard_decay/Parameter:x");
-    assertReport(await worker.scopedMath(xml, options), expected);
+    const [initial] = expected.odeSystem.initial;
+    assert.equal(expected.odeSystem.initial.length, 1);
+    assert.equal(initial.variable, "standard_decay/Parameter:x");
+    assert.equal(initial.origin, "initial_value");
+    assert.deepEqual(initial.lines, ["2"]);
+    const scoped = await worker.scopedMath(xml, options);
+    assertReport(scoped, expected);
+
+    const root = (await worker.source(xml)).reports["./model.xml"].report.odeSystem.initial;
+    assert.equal(root.length, 3);
+    assert.deepEqual(root.find(row => row.variable === "parent/Parameter:p").lines, ["99"]);
+    const instances = root.filter(row => row.variable === null);
+    assert.deepEqual(instances.map(row => row.lines), [["2"], ["2"]]);
+    assert.notEqual(instances[0].lhs, instances[1].lhs);
     await assert.rejects(worker.scopedMath(xml, {...options, model: "not-a-model"}));
     assertReport(await worker.scopedMath(xml, options), expected);
   } finally { direct.release(); worker.dispose(); }
