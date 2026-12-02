@@ -175,3 +175,26 @@ test("worker model exports retain canonical selection and reject invalid request
     assert.ok(admitted.documents[0].xml.includes("l2_units"));
   } finally {reader.dispose();}
 });
+
+test("the WASM memory reaches 4 GiB and a buffer above 2^31 round-trips", async () => {
+  const instance = await WebAssembly.instantiate(module, {});
+  const api = instance.exports;
+  const page = 65536;
+  // The module declares no maximum, so the engine limit of 65536 pages is the cap.
+  assert.equal(WebAssembly.Module.exports(module).some((e) => e.name === "memory"), true);
+  assert.doesNotThrow(() => api.memory.grow(32768 + 16 - api.memory.buffer.byteLength / page));
+  assert.ok(api.memory.buffer.byteLength > 2 ** 31);
+  // The allocator extends past the grown (untouched) pages, so the input lands above 2^31.
+  const padded = new Uint8Array(Buffer.concat([source, Buffer.from(`<!--${" ".repeat(16 << 20)}-->`)]));
+  const pointer = api.report_alloc(padded.byteLength) >>> 0;
+  assert.ok(pointer >= 2 ** 31, `input at ${pointer} is below 2^31`);
+  new Uint8Array(api.memory.buffer, pointer, padded.byteLength).set(padded);
+  assert.equal(api.report_build(), 0);
+  const length = api.report_output_len() >>> 0;
+  const out = api.report_output_ptr() >>> 0;
+  const report = JSON.parse(new TextDecoder().decode(new Uint8Array(api.memory.buffer, out, length)));
+  assert.deepEqual(Object.keys(report).sort(), Object.keys(oracle).sort());
+  // The last page of the 4 GiB address space is reachable.
+  assert.doesNotThrow(() => api.memory.grow(65536 - api.memory.buffer.byteLength / page));
+  assert.equal(api.memory.buffer.byteLength, 2 ** 32);
+});

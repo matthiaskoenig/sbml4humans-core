@@ -71,7 +71,7 @@ npm run build
 npm test
 ```
 
-The build writes `js/runtime/sbml4humans-core.wasm` and verifies that it has no host imports. The module needs neither Emscripten nor a JavaScript SBML parser. Type declarations and the application's generated report schema ship alongside the loader.
+The build writes `js/runtime/sbml4humans-core.wasm` and verifies that it has no host imports. The module needs neither Emscripten nor a JavaScript SBML parser. Type declarations and the application's generated report schema ship alongside the loader. The module declares no maximum memory, so an instance may grow to the whole 32-bit address space of 4 GiB (65536 pages), and the loader reads every address and length as unsigned; `MAX_INPUT_BYTES` (100 MiB) is an input limit, not a memory limit. The Emscripten validation worker is linked by the application, which must pass `-sMAXIMUM_MEMORY=4GB` with `-sALLOW_MEMORY_GROWTH` to reach 4 GiB (Emscripten defaults to 2 GiB).
 
 Readers advertise `EQUATION_EXPANSION_CONTRACT = "equation-expansion/1"`. Browser reports request an optional bounded `odeSystem.expansionPlan`; native hosts opt in with `report_path(..., include_expansion_plan=True)`. The worker's `expandEquations(plan, options)` expands reaction rates into ODEs and assignment rules into rates in bounded batches, retaining source symbol links. Plans that exceed the encoding budget are omitted, and individual expansions that exceed expression limits return a limit status with the original compact formula preserved by the host.
 
