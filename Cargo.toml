@@ -4,7 +4,7 @@ members = ["crates/core", "crates/wasm", "crates/browser-validation", "crates/py
 default-members = ["crates/core", "crates/reader", "crates/abi", "crates/cli", "crates/model", "crates/report"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
