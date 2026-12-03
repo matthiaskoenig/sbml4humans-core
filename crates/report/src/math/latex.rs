@@ -671,11 +671,13 @@ pub(super) const MAX_MATHML_DEPTH: usize = 256;
 /// Whether `ast` holds a lambda without children anywhere in it.
 ///
 /// `unwritable_mathml` of `mathml.py` (`mathml.py:194-223`): `writeLambda` of
-/// libsbml reads the number of bound variables as the number of children less
-/// one, which wraps to `UINT_MAX` for a childless node, and then dereferences
-/// the null child it asks for, so `writeMathMLToString` ends the process with
-/// SIGSEGV (sbmlteam/libsbml#521). The python implementation therefore never
-/// hands such a tree to the writer and reports the math without its latex.
+/// libsbml before 5.22.0 read the number of bound variables as the number of
+/// children less one, which wrapped to `UINT_MAX` for a childless node, and
+/// then dereferenced the null child it asked for, so `writeMathMLToString`
+/// ended the process with SIGSEGV (sbmlteam/libsbml#521). The python
+/// implementation therefore never handed such a tree to the writer and
+/// reported the math without its latex, which the report oracles record and
+/// this guard keeps.
 ///
 /// The shape can sit anywhere inside a larger math, so the whole tree is
 /// walked, the children of a node of the kind [`AstKind::Unknown`] included:
