@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the libsbml the crate sbml4humans-libsbml links, into third_party/prefix.
 #
-# A static libsbml 5.21.2 which parses with expat and carries exactly the
-# packages python-libsbml 5.21.2 registers, because the report of a document
+# A static libsbml 5.22.0 which parses with expat and carries exactly the
+# packages python-libsbml 5.22.0 registers, because the report of a document
 # lists the packages the library knows and the oracle gate compares that list
 # with the one the python implementation writes. Every ENABLE_ option of the
 # release is named below, on for that set and off for the three packages python
@@ -16,7 +16,7 @@
 # Needs git, cmake, a C++ compiler and the headers of expat, zlib and bzip2.
 set -euo pipefail
 
-VERSION=v5.21.2
+VERSION=v5.22.0
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 BUILD_ROOT=${LIBSBML_BUILD_ROOT:-$ROOT/third_party}
 SOURCE=$BUILD_ROOT/libsbml
