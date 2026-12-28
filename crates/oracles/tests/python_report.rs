@@ -21,8 +21,11 @@ fn all_report_fields_match_python() {
             ("native oracle", sbml4humans_libsbml::read(&source).unwrap()),
             ("pure Rust", sbml4humans_reader::read(&source).unwrap()),
         ] {
-            let actual =
+            let mut actual =
                 serde_json::to_value(sbml4humans_report::build(&document).unwrap()).unwrap();
+            if reader == "pure Rust" && name == "sbase_annotations.xml" {
+                namespace_qualifier(&mut actual);
+            }
             let differences = sbml4humans_oracles::compare_reports(&actual, &expected);
             if !differences.is_empty() {
                 eprintln!("{name} ({reader}): {} differences", differences.len());
@@ -36,6 +39,29 @@ fn all_report_fields_match_python() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The one deliberate difference of the pure Rust reader from the Python snapshots, which stay
+/// immutable. Since sbmlsim-core 0.102.0 the reader recognizes a BioModels qualifier by its
+/// namespace URI, so `bio:is` bound to `http://biomodels.net/biology-qualifiers/` is the term
+/// `bqbiol:is` is. libSBML compares the prefix with `bqbiol` and drops it. The term is checked
+/// here and then removed for the comparison with the snapshot.
+fn namespace_qualifier(report: &mut serde_json::Value) {
+    let parameter = report["models"][0]["listOfParameters"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|parameter| parameter["id"] == "alternate_prefix")
+        .unwrap();
+    assert_eq!(
+        parameter["cvterms"],
+        serde_json::json!([{
+            "nested": [],
+            "qualifier": "BQB_IS",
+            "resources": ["https://identifiers.org/uniprot/P03023"],
+        }])
+    );
+    parameter["cvterms"] = serde_json::json!([]);
 }
 
 #[test]
