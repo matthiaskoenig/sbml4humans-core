@@ -29,8 +29,3 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
-
-[patch.crates-io]
-# sbmlsim-reader builds on the copy of roxmltree 0.21.3 which sbmlsim-core vendors; keep the
-# workspace on that one XML tree implementation instead of linking the crates.io copy beside it.
-roxmltree = { git = "https://github.com/matthiaskoenig/sbmlsim-core.git", tag = "v0.110.0" }

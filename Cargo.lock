@@ -356,7 +356,8 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "roxmltree"
 version = "0.21.3"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?tag=v0.110.0#e23344b399a36f9ce4ab27303dfeaf224c7801fb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
@@ -522,7 +523,8 @@ dependencies = [
 [[package]]
 name = "sbmlsim-document"
 version = "0.110.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?tag=v0.110.0#e23344b399a36f9ce4ab27303dfeaf224c7801fb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27639c78dc8e08d19565245dccdf8c9bd817a2e23c343c8d0ac0657cbc416e8e"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -531,7 +533,8 @@ dependencies = [
 [[package]]
 name = "sbmlsim-ode"
 version = "0.110.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?tag=v0.110.0#e23344b399a36f9ce4ab27303dfeaf224c7801fb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ff8b12f799d71229caa7b647d188bf6601f14236ad573f00f4d8501c8344b4c"
 dependencies = [
  "indexmap",
  "minijinja",
@@ -548,7 +551,8 @@ dependencies = [
 [[package]]
 name = "sbmlsim-reader"
 version = "0.110.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?tag=v0.110.0#e23344b399a36f9ce4ab27303dfeaf224c7801fb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b318672f3b874021bced05d44a68bada5d092b7ab551733d697389efa373aa2b"
 dependencies = [
  "roxmltree",
  "sbmlsim-document",
@@ -559,7 +563,8 @@ dependencies = [
 [[package]]
 name = "sbmlsim-structural"
 version = "0.110.0"
-source = "git+https://github.com/matthiaskoenig/sbmlsim-core.git?tag=v0.110.0#e23344b399a36f9ce4ab27303dfeaf224c7801fb"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6142632d66c6aa1dc7ab86485d287841532814762ccada5201948a0158c5ae1c"
 
 [[package]]
 name = "serde"
