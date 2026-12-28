@@ -400,14 +400,14 @@ source = "git+https://github.com/matthiaskoenig/sbml2cellml.git?rev=fc96b16d92cf
 
 [[package]]
 name = "sbml4humans-abi"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "sbml4humans-browser-validation"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "sbml4humans-core",
  "sbml4humans-libsbml",
@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "sbml4humans-core",
  "serde",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "flate2",
  "indexmap",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-libsbml"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "cc",
  "sbml4humans-model",
@@ -459,14 +459,14 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-model"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "sbmlsim-document",
 ]
 
 [[package]]
 name = "sbml4humans-oracles"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "flate2",
  "sbml4humans-core",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-python"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "pyo3",
  "sbml4humans-core",
@@ -492,14 +492,14 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-reader"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "sbmlsim-reader",
 ]
 
 [[package]]
 name = "sbml4humans-report"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "indexmap",
  "sbml4humans-libsbml",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "sbml4humans-wasm"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "sbml4humans-core",
  "serde",
