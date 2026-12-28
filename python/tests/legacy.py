@@ -6,6 +6,13 @@ import re
 _LATEX_NUMBER = re.compile(r"-?(?:\d+(?:\.\d+)?(?: \\times 10\^\{-?\d+\})?|10\^\{-?\d+\}|\\infty)|\\mathrm\{NaN\}")
 
 
+_NAMESPACE_QUALIFIER = {
+    'nested': [],
+    'qualifier': 'BQB_IS',
+    'resources': ['https://identifiers.org/uniprot/P03023'],
+}
+
+
 def _literal_initial_value(row):
     return (
         row['origin'] == 'initial_value'
@@ -36,6 +43,11 @@ def legacy_report(value, expected):
                 system['unsupported'] = [item for item in system['unsupported'] if item['kind'] != 'algebraic variable matching'] + system.pop('exportWarnings', [])
                 if sorted(system['unsupported'], key=json_text) == sorted(previous['odeSystem']['unsupported'], key=json_text):
                     system['unsupported'] = previous['odeSystem']['unsupported']
+            if actual.get('id') == 'alternate_prefix' and previous.get('cvterms') == []:
+                # sbmlsim-core 0.102.0 reads a BioModels qualifier by its namespace URI, so
+                # `bio:is` is the term `bqbiol:is` is; libSBML compares the prefix and drops it.
+                assert actual['cvterms'] == [_NAMESPACE_QUALIFIER]
+                actual['cvterms'] = []
             if 'conversions' in actual and 'conversions' not in previous:
                 for location, conversion in actual.pop('conversions').items():
                     assert conversion['sourceFormat'] == 'CellML'
